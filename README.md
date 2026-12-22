@@ -4,6 +4,8 @@ A quiet 3D Christmas Eve adventure for the browser, made with three.js and playe
 
 The lights have blown off the great tree and scattered across a snowy valley. You have a lantern, a fox, and the whole night.
 
+**Play:** https://thebenn.me/hearthlight/
+
 A game by [The Benn](https://github.com/BMKoscak) and [Blind Dragon Studios](https://github.com/Blind-Dragon-Studios).
 
 ## What is in the valley
