@@ -39,7 +39,7 @@ const SITES = {
   tree: {x: 0, z: 0, r: 26, h: 1.2}, cabin: {x: 21, z: -7, r: 15, h: 1.2}, lake: {x: -72, z: 38, r: 42},
   summit: {x: 88, z: -78, r: 11}, stones: {x: -92, z: -48, r: 17}, glade: {x: 82, z: 56, r: 20},
   bell: {x: -14, z: -112, r: 15}, lane: {x: 30, z: 108, r: 14}, snowman: {x: -46, z: 114, r: 13},
-  village: {x: 150, z: 152, r: 34}, spring: {x: -168, z: 72, r: 15}, grotto: {x: -164, z: -92, r: 17}
+  village: {x: 150, z: 152, r: 34}, spring: {x: -168, z: 72, r: 15}, grotto: {x: -164, z: -92, r: 17}, dragon: {x: -72, z: -206, r: 13}
 };
 const LAKE = SITES.lake, LAKER = 30;
 const rawH = (x, z) => {
@@ -61,6 +61,7 @@ const terr0 = (x, z) => {
   let h = rawH(x, z);
   for (const s of siteList) { const d2 = (x - s.x) ** 2 + (z - s.z) ** 2; if (d2 < s.r * s.r * 1.96) h = lerp(h, s.h + (h - s.h) * .06, 1 - smooth(s.r * .62, s.r * 1.4, Math.sqrt(d2))); }
   const ld = hypot(x - LAKE.x, z - LAKE.z); if (ld < 44) h = lerp(h, LAKE.h - 1.6, 1 - smooth(-4, 3.5, ld - lakeEdge(x, z)));
+  const td = x * x + z * z; if (td < 121) h = lerp(SITES.tree.h, h, smooth(8.4, 11, Math.sqrt(td)));
   const cd = hypot(x - CB.x, z - CB.z); if (cd < 9) h = lerp(SITES.cabin.h - .1, h, smooth(6.2, 9, cd));
   const sd = hypot(x - SITES.spring.x, z - SITES.spring.z); if (sd < 9) h = lerp(h, SITES.spring.h - 1.1, 1 - smooth(3.4, 5.4, sd + (vn(x * .5, z * .5) - .5)));
   return h;
@@ -259,7 +260,7 @@ const solids = []; // {x,z,r}
 const cells = new Map(), CK = (x, z) => floor(x / 8) * 1000 + floor(z / 8);
 const addSolid = (x, z, r, h = 6) => { const s = {x, z, r, h}; solids.push(s); const k = CK(x, z); (cells.get(k) || cells.set(k, []).get(k)).push(s); };
 const segDist = (x, z, a, b) => { const dx = b.x - a.x, dz = b.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); return hypot(x - a.x - dx * t, z - a.z - dz * t); };
-const PATHS = [...['lake', 'summit', 'stones', 'glade', 'bell', 'lane', 'snowman'].map(k => [SITES.tree, SITES[k]]), [SITES.glade, SITES.village], [SITES.lake, SITES.spring], [SITES.stones, SITES.grotto], [SITES.summit, {x: 183, z: -160}], [SITES.lane, SITES.village], [SITES.glade, {x: 152, z: 64}]];
+const PATHS = [...['lake', 'summit', 'stones', 'glade', 'bell', 'lane', 'snowman'].map(k => [SITES.tree, SITES[k]]), [SITES.glade, SITES.village], [SITES.lake, SITES.spring], [SITES.stones, SITES.grotto], [SITES.bell, SITES.dragon], [SITES.summit, {x: 183, z: -160}], [SITES.lane, SITES.village], [SITES.glade, {x: 152, z: 64}]];
 const pathDist = (x, z) => { const wx = x + (vn(x * .04, z * .04) - .5) * 16, wz = z + (vn(x * .04 + 50, z * .04) - .5) * 16; let d = 1e9; for (const s of PATHS) d = min(d, segDist(wx, wz, s[0], s[1])); return d; };
 
 const trees = [];

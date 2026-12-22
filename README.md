@@ -11,7 +11,8 @@ A game by [The Benn](https://github.com/BMKoscak) and [Blind Dragon Studios](htt
 ## What is in the valley
 
 - Seven lost lights, each with its own small puzzle
-- A steam train that loops the valley all night. Hop on.
+- A Christmas train that loops the valley, tosses out presents, and comes when you ring for it
+- Ten secrets. No spoilers here.
 - A stag you can ride, once he trusts you
 - The Long Run: a ten-gate sled race with medals
 - Nutcracker bowling with giant snowballs you roll yourself
