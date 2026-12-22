@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Hearthlight</title>
+<meta name="claude:search" content="A cozy 3D Christmas Eve exploration game that runs in the browser with three.js. You walk and sled through a snowy forest valley with a fox, gather wood, light campfires to stay warm, and bring seven lost lights home to a great Christmas tree. Ride a steam train and a stag, race a sled run, bowl at nutcrackers with giant snowballs, soak in a hot spring. Played with one hand on the keyboard.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700&display=swap">
+<style>
+:root{color-scheme:dark;--cream:#fff1dc;--ember:#ffb45e;--night:#0d1730;--t:env(safe-area-inset-top,0px);--b:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--night);color:var(--cream);font:500 16px/1.5 "Nunito Sans",system-ui,sans-serif;-webkit-user-select:none;user-select:none;touch-action:none}
+canvas#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:0}
+h1,h2{font-family:Gloock,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:3px solid var(--ember);outline-offset:3px}
+.lay{position:fixed;inset:0;transition:opacity .8s;z-index:3}
+.hide{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .8s,visibility 0s .8s}
+#title{display:flex;flex-direction:column;padding:calc(24px + var(--t)) clamp(20px,6vw,84px) calc(clamp(24px,6vh,64px) + var(--b));background:linear-gradient(0deg,#0a1228e8 0,#0a122890 34%,#0a122800 70%);overflow-y:auto;touch-action:pan-y}
+#title h1{margin-top:auto;font-size:clamp(46px,9vw,104px);text-shadow:0 2px 40px #0a1228aa}
+#title p{max-width:44ch;margin:12px 0 20px;font-size:18px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.btn{min-height:50px;padding:0 26px;border-radius:14px;border:0;background:var(--ember);color:#2a1405;font-weight:700}
+.btn:hover{background:#ffc680}
+.btn.q{background:#fff1dc22;color:var(--cream);backdrop-filter:blur(8px)}
+.btn.q:hover{background:#fff1dc3a}
+.keys{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:22px;font-size:15px;color:#e6dcd0}
+.keys span{white-space:nowrap}
+kbd{display:inline-block;min-width:28px;padding:2px 8px;margin-right:5px;text-align:center;border-radius:7px;background:#fff1dc;color:#1c2542;font:700 14px/1.5 "Nunito Sans",sans-serif;box-shadow:0 2px 0 #b9a98f}
+#hud{pointer-events:none}
+#warm{position:absolute;left:calc(20px + env(safe-area-inset-left,0px));bottom:calc(20px + var(--b));display:flex;align-items:center;gap:14px}
+#warm>svg{width:76px;height:76px;filter:drop-shadow(0 2px 8px #0008)}
+.inv{display:grid;gap:3px;font-weight:700;text-shadow:0 1px 6px #000b}
+.inv div{display:flex;gap:8px;align-items:center}
+.inv svg{width:22px;height:22px;flex:none}
+#pips{position:absolute;top:calc(18px + var(--t));left:50%;transform:translateX(-50%);display:flex;gap:9px}
+#pips svg{width:22px;height:22px;transition:.6s}
+#pips path{fill:#fff1dc2e;transition:fill .6s}
+#pips .have path{fill:#ffe0a0}#pips .hung path{fill:var(--ember)}
+#pips .have svg,#pips .hung svg{filter:drop-shadow(0 0 7px #ffb45e)}
+#msg{position:absolute;left:50%;top:15%;transform:translateX(-50%);width:min(620px,86vw);text-align:center;font:400 clamp(20px,2.7vw,29px)/1.3 Gloock,Georgia,serif;text-shadow:0 2px 16px #000c,0 0 3px #0008;opacity:0;transition:opacity .7s}
+#msg.on{opacity:1}
+#tmr{position:absolute;left:50%;bottom:calc(26px + var(--b));transform:translateX(-50%);font:400 30px Gloock,Georgia,serif;white-space:pre;text-shadow:0 2px 12px #000c;opacity:0;transition:opacity .3s}#tmr.on{opacity:1}
+#prompt{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;padding:7px 14px 7px 8px;border-radius:12px;background:#0d1730c4;opacity:0;transition:opacity .15s;will-change:transform}
+#prompt.on{opacity:1}
+#hint{position:absolute;right:calc(20px + env(safe-area-inset-right,0px));bottom:calc(20px + var(--b));text-align:right;font-size:15px;text-shadow:0 1px 6px #000c;display:grid;gap:6px}
+#fade{background:#060b1a;pointer-events:none;opacity:0;z-index:2;transition:opacity 1.6s}
+#pause{display:grid;place-items:safe center;background:#0a1228b0;backdrop-filter:blur(10px);transition-duration:.25s;overflow-y:auto}
+#pause>div{width:min(560px,90vw);padding:24px 0}
+#pause h2{font-size:42px;margin-bottom:18px}
+#pause .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));margin:0 0 22px;gap:10px}
+#pbtn{position:fixed;z-index:4;top:calc(12px + var(--t));right:calc(14px + env(safe-area-inset-right,0px));width:44px;height:44px;border:0;border-radius:12px;background:#0d173080;display:grid;place-items:center}
+#pbtn svg{width:18px}
+body.ttl #pbtn,body.ttl #touch{display:none}
+#touch{display:none;pointer-events:none}
+.tch #touch{display:block}.tch #hint{display:none}.tch #title .keys{display:none}
+.tch #warm{bottom:auto;top:calc(12px + var(--t));left:12px}.tch #warm>svg{width:54px;height:54px}.tch .inv{font-size:14px;gap:0}
+.tch #pips{top:calc(84px + var(--t))}.tch #msg{top:20%}
+#stick{position:absolute;width:120px;height:120px;border-radius:50%;background:#fff1dc18;box-shadow:inset 0 0 0 2px #fff1dc40;opacity:0;margin:-60px}
+#nub{position:absolute;left:35px;top:35px;width:50px;height:50px;border-radius:50%;background:#fff1dcb0}
+.tb{position:absolute;pointer-events:auto;border:0;border-radius:50%;width:64px;height:64px;background:#0d1730a8;color:var(--cream);font-weight:700;font-size:14px;touch-action:none}
+#tE{right:20px;bottom:calc(96px + var(--b));width:80px;height:80px;background:#ffb45ee0;color:#2a1405}
+#tS{right:112px;bottom:calc(60px + var(--b))}#tF{right:26px;bottom:calc(22px + var(--b))}#tQ{right:20px;bottom:calc(188px + var(--b))}#tR{right:112px;bottom:calc(136px + var(--b))}
+#load{display:grid;place-items:center;background:var(--night);font:400 26px Gloock,Georgia,serif;z-index:9;text-align:center;padding:24px}
+@media(max-width:600px){#title p{font-size:16px}.keys{font-size:14px;gap:8px 14px}.btn{padding:0 18px}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
+</style>
+</head>
+<body class="ttl">
+<canvas id="c" tabindex="0" aria-label="Hearthlight game view"></canvas>
+<div id="fade" class="lay"></div>
+<div id="hud" class="lay hide">
+  <div id="pips"></div>
+  <div id="msg" role="status"></div>
+  <div id="prompt"></div>
+  <div id="tmr"></div>
+  <div id="warm">
+    <svg viewBox="0 0 80 80" role="img" aria-label="Warmth"><circle cx="40" cy="40" r="33" fill="#0d1730a8" stroke="#fff1dc30" stroke-width="6"/><circle id="ring" cx="40" cy="40" r="33" fill="none" stroke="#ffb45e" stroke-width="6" stroke-linecap="round" stroke-dasharray="207.3" transform="rotate(-90 40 40)"/><path id="flm" d="M40 20c3 9 13 13 13 25a13 13 0 0 1-26 0c0-6 4-8 5-14 3 2 5 4 5 7 3-4 4-10 3-18z" fill="#ffb45e"/></svg>
+    <div class="inv">
+      <div><svg viewBox="0 0 20 20" aria-label="Wood"><rect x="1" y="11" width="18" height="6" rx="3" fill="#b9814f"/><rect x="3" y="4" width="15" height="6" rx="3" fill="#d6a070"/><circle cx="4.5" cy="14" r="2" fill="#f0cfa4"/></svg><span id="nW">0</span></div>
+      <div><svg viewBox="0 0 20 20" aria-label="Berries"><path d="M10 3L6 12M10 3l5 8" stroke="#8fae7a" stroke-width="2" fill="none"/><circle cx="6" cy="13" r="4" fill="#e2483d"/><circle cx="14.5" cy="12" r="4" fill="#f0665a"/></svg><span id="nB">0</span></div>
+      <div><svg viewBox="0 0 20 20" aria-label="Golden baubles"><circle cx="10" cy="12" r="7" fill="#ffc04a"/><circle cx="7.6" cy="9.6" r="2" fill="#fff1c8"/><rect x="8.2" y="2" width="3.6" height="4" rx="1" fill="#fff1c8"/></svg><span id="nG">0/24</span></div>
+    </div>
+  </div>
+  <div id="hint"></div>
+</div>
+<div id="touch" class="lay" style="z-index:3">
+  <div id="stick"><div id="nub"></div></div>
+  <button class="tb" id="tE">Use</button><button class="tb" id="tS">Hop / sled</button><button class="tb" id="tF">Fire</button><button class="tb" id="tQ">Fox</button><button class="tb" id="tR">Throw</button>
+</div>
+<div id="title" class="lay hide">
+  <h1>Hearthlight</h1>
+  <p>Christmas Eve. The lights have blown off the great tree and scattered across the valley. You have a lantern, a fox, and the whole night.</p>
+  <div class="row"><button class="btn" id="go">Step into the snow</button><button class="btn q" id="go2">Just wander, no cold</button><button class="btn q" id="fresh" hidden>Start over</button></div>
+  <div class="keys"><span><kbd>W</kbd>walk</span><span><kbd>A</kbd><kbd>D</kbd>turn</span><span><kbd>Shift</kbd>run</span><span><kbd>Space</kbd>hop, hold to sled</span><span><kbd>E</kbd>use</span><span><kbd>F</kbd>fire</span><span><kbd>R</kbd>throw snowball</span><span><kbd>Q</kbd>follow the fox</span></div>
+</div>
+<button id="pbtn" aria-label="Pause"><svg viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/></svg></button>
+<div id="pause" class="lay hide"><div>
+  <h2>Take a breath</h2>
+  <p id="stat" style="margin:0 0 18px;color:#ffd9a0;font-weight:700"></p>
+  <div class="keys">
+    <span><kbd>W</kbd><kbd>S</kbd>walk</span><span><kbd>A</kbd><kbd>D</kbd>turn</span>
+    <span><kbd>W</kbd><kbd>W</kbd>keep walking on its own</span><span><kbd>Shift</kbd>run</span>
+    <span><kbd>Space</kbd>tap to hop, hold to sled</span><span><kbd>E</kbd>gather, use, sit, pet</span>
+    <span><kbd>F</kbd>light or feed a fire (3 wood)</span><span><kbd>Q</kbd>ask the fox to lead</span>
+    <span><kbd>R</kbd>throw a snowball</span><span><kbd>C</kbd>change outfit</span><span><kbd>T</kbd>change the time of day</span><span><kbd>Esc</kbd>pause</span>
+  </div>
+  <p style="font-size:15px;margin:0 0 20px">Right hand instead? Arrows, right Shift, right Ctrl to hop or sled, Enter to use, full stop for fire, comma for the fox, slash to throw.</p>
+  <div class="row"><button class="btn" id="res">Back to the valley</button><button class="btn q" id="snd">Sound: on</button><button class="btn q" id="gfx">Graphics: high</button><button class="btn q" id="cold">Cold: on</button></div>
+  <p style="font-size:13px;line-height:1.5;margin:22px 0 0;color:#c9c3cf">A game by The Benn and Blind Dragon Studios. Sounds include “Oculus Audio Pack 01” by Oculus VR, LLC, licensed CC BY 4.0, converted and trimmed. Piano and guitar: Meta Open Sound. Animals: Quaternius and Vuena. Holiday props and impacts: Kenney. Fire: silencyo.</p>
+</div></div>
+<div id="load" class="lay">Letting it snow…</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
+<script>addEventListener('error',e=>{if(!window.READY)document.getElementById('load').textContent='The valley could not load. It needs a browser with WebGL 2, an internet connection, and a web server or GitHub Pages rather than a double-clicked file.'},true)</script>
+<script type="module" src="game.js"></script>
+</body>
+</html>
