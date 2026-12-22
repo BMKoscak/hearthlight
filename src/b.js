@@ -15,7 +15,7 @@ const T = {
   walk: 4.3, run: 7.4, accel: 9, turn: 1.75, jump: 5.2, grav: 14,
   sledMax: 21, sledGrip: 2.6, sledDrag: .16, sledPull: 9.5,
   camDist: 6.4, camUp: 2.5, chill: .3, fireWarm: 9, sitWarm: 15,
-  fireCost: 3, fireLife: 260, teaTime: 150, dayLen: 720, edge: 252, ride: 7.5, gallop: 14, throwV: 21, trainV: 9.5
+  fireCost: 3, fireLife: 260, teaTime: 150,  edge: 252, ride: 7.5, gallop: 14, throwV: 21, trainV: 9.5
 };
 const $ = id => document.getElementById(id);
 const {sin, cos, abs, min, max, hypot, PI, floor, exp, atan2, random} = Math;
@@ -54,10 +54,14 @@ const rawH = (x, z) => {
 for (const k in SITES) SITES[k].h ??= rawH(SITES[k].x, SITES[k].z);
 const siteList = Object.values(SITES);
 const lakeEdge = (x, z) => LAKER + (vn(x * .06 + 40, z * .06) - .5) * 9;
+const CB = {x: 21, z: -7, a: -.95, c: cos(-.95), s: sin(-.95)}; // the home cabin: position, turn, and local/world helpers
+const cabL = (x, z) => { const dx = x - CB.x, dz = z - CB.z; return [dx * CB.c - dz * CB.s, dx * CB.s + dz * CB.c]; }, cabW = (lx, lz) => [CB.x + lx * CB.c + lz * CB.s, CB.z - lx * CB.s + lz * CB.c];
+const inCab = (x, z) => { if (abs(x - CB.x) > 6 || abs(z - CB.z) > 6) return false; const [a, b] = cabL(x, z); return abs(a) < 3.35 && b > -2.6 && b < 2.62; };
 const terr0 = (x, z) => {
   let h = rawH(x, z);
   for (const s of siteList) { const d2 = (x - s.x) ** 2 + (z - s.z) ** 2; if (d2 < s.r * s.r * 1.96) h = lerp(h, s.h + (h - s.h) * .06, 1 - smooth(s.r * .62, s.r * 1.4, Math.sqrt(d2))); }
   const ld = hypot(x - LAKE.x, z - LAKE.z); if (ld < 44) h = lerp(h, LAKE.h - 1.6, 1 - smooth(-4, 3.5, ld - lakeEdge(x, z)));
+  const cd = hypot(x - CB.x, z - CB.z); if (cd < 9) h = lerp(SITES.cabin.h - .1, h, smooth(6.2, 9, cd));
   const sd = hypot(x - SITES.spring.x, z - SITES.spring.z); if (sd < 9) h = lerp(h, SITES.spring.h - 1.1, 1 - smooth(3.4, 5.4, sd + (vn(x * .5, z * .5) - .5)));
   return h;
 };
@@ -85,7 +89,7 @@ const terrainH = (x, z) => {
 };
 const iceY = LAKE.h - .25;
 const onIce = (x, z) => hypot(x - LAKE.x, z - LAKE.z) < 40 && terrainH(x, z) < iceY;
-const groundH = (x, z) => { const h = terrainH(x, z); return h < iceY && hypot(x - LAKE.x, z - LAKE.z) < 42 ? iceY : h; };
+const groundH = (x, z) => { let h = terrainH(x, z); if (abs(x - CB.x) < 7 && abs(z - CB.z) < 7) { const [a, b] = cabL(x, z); if (abs(a) < 3.6 && b > -2.8 && b < 4.9) h = max(h, SITES.cabin.h + .17); } return h < iceY && hypot(x - LAKE.x, z - LAKE.z) < 42 ? iceY : h; };
 
 /* ───────── Renderer, shared uniforms, sky ───────── */
 const canvas = $('c');
@@ -101,7 +105,7 @@ const G = {
   uTime: {value: 0}, uSun: {value: SUN}, uMoon: {value: MOON}, uFogSun: {value: col('#ffb066')},
   uZen: {value: col('#4a6fa8')}, uHor: {value: col('#d9a8a8')}, uSunC: {value: col('#ffb066')}, uNight: {value: 0}, uAur: {value: 0},
   uKey: {value: col('#fff')}, uAmb: {value: col('#fff')}, uWind: {value: 1},
-  uTrail: {value: null}, uTC: {value: new THREE.Vector2()}, uRes: {value: new THREE.Vector2(1, 1)}, uCut: {value: 6}, uLan: {value: V3(0, 0, 0)}, uPx: {value: 1}, uShake: {value: new THREE.Vector3(0, 0, 0)}
+  uTrail: {value: null}, uTC: {value: new THREE.Vector2()}, uRes: {value: new THREE.Vector2(1, 1)}, uCut: {value: 6}, uLan: {value: V3(0, 0, 0)}, uPx: {value: 1}, uIn: {value: 0}, uShake: {value: new THREE.Vector3(0, 0, 0)}
 };
 THREE.ShaderChunk.fog_pars_vertex = `#ifdef USE_FOG
 varying float vFogDepth; varying vec3 vFogW;
@@ -161,18 +165,25 @@ const PAL = [
   {zen: '#4672b4', hor: '#e2adab', sun: '#ffa552', fog: '#cfa3ae', hs: '#a4bdf0', hg: '#d7a79b', hi: 1.45, key: '#ffb06a', ki: 5.2, fd: .0033},
   {zen: '#22397a', hor: '#9583ba', sun: '#f08c93', fog: '#7a78ad', hs: '#8ba3e6', hg: '#9a87b8', hi: 1.5, key: '#e59ac0', ki: .5, fd: .005},
   {zen: '#081233', hor: '#2c4c82', sun: '#35568c', fog: '#1f3666', hs: '#6286d2', hg: '#46639f', hi: 1.15, key: '#b3caff', ki: 2.1, fd: .0038}
+  , {zen: '#1f62d0', hor: '#8fbdf2', sun: '#ffe6b8', fog: '#94baea', hs: '#8db4fa', hg: '#c4d2f0', hi: 1.3, key: '#ffeccb', ki: 4.6, fd: .0021}
 ].map(p => { for (const k of ['zen', 'hor', 'sun', 'fog', 'hs', 'hg', 'key']) p[k] = col(p[k]); return p; });
-const E = {tod: 0, todGoal: 0, squall: 0, aur: 0, aurGoal: 0};
+const E = {clk: 16, skip: 0, tod: 0, squall: 0, aur: 0, aurGoal: 0};
+// hour of the day -> palette (0 golden, 1 blue hour, 2 night, 3 day)
+const KF = [[0, 2], [5.6, 2], [6.9, 1], [8, 0], [9.6, 3], [14.7, 3], [16.1, 0], [17.4, 1], [18.7, 2], [24, 2]], TODV = [0, .5, 1, 0];
+const skipTo = h => { E.skip = ((h - E.clk) % 24 + 24) % 24; };
+function updClock(dt) { // one full day takes about 22 minutes, and lingers over sunrise and sunset
+  let d = dt / ((E.clk > 6.8 && E.clk < 9) || (E.clk > 15.4 && E.clk < 17.8) ? 95 : 46); if (E.skip > 0) { const q = min(E.skip, dt * min(5, .6 + E.skip * 2.4)); E.skip = E.skip - q < .002 ? 0 : E.skip - q; d = q; } else if (!S.home && E.clk > 16.8 && E.clk < 17.4) d = 0; E.clk = (E.clk + d) % 24; }
 function applySky() {
-  const t = clamp(E.tod) * 2, i = min(1, floor(t)), f = smooth(0, 1, t - i), a = PAL[i], b = PAL[i + 1], q = E.squall;
+  let i = 0; while (E.clk >= KF[i + 1][0]) i++; const f = smooth(KF[i][0], KF[i + 1][0], E.clk), a = PAL[KF[i][1]], b = PAL[KF[i + 1][1]], q = E.squall; E.tod = lerp(TODV[KF[i][1]], TODV[KF[i + 1][1]], f); E.day = (KF[i][1] === 3 ? 1 - f : 0) + (KF[i + 1][1] === 3 ? f : 0);
   G.uZen.value.lerpColors(a.zen, b.zen, f); G.uHor.value.lerpColors(a.hor, b.hor, f); G.uSunC.value.lerpColors(a.sun, b.sun, f);
   scene.fog.color.lerpColors(a.fog, b.fog, f); G.uFogSun.value.lerpColors(scene.fog.color, G.uSunC.value, .85 * (1 - smooth(.45, .8, E.tod)));
   hemi.color.lerpColors(a.hs, b.hs, f); hemi.groundColor.lerpColors(a.hg, b.hg, f); hemi.intensity = lerp(a.hi, b.hi, f);
   const night = smooth(.38, .92, E.tod); G.uNight.value = night;
-  // key light hands over from sun to moon while it is nearly dark
-  const k = E.tod < .56 ? lerp(PAL[0].ki, 0, smooth(.05, .56, E.tod)) : lerp(0, PAL[2].ki, smooth(.56, .95, E.tod));
-  keyDir.copy(E.tod < .56 ? SUN : MOON); key.color.copy(E.tod < .56 ? G.uSunC.value : PAL[2].key); if (E.tod < .56) key.color.lerp(PAL[0].key, .6);
-  key.intensity = k * (1 - q * .75); scene.fog.density = lerp(lerp(a.fd, b.fd, f), .026, q);
+  const arc = (v, f, lo, hi) => { const u = clamp(f, -.04, 1.04), e = f < -.04 || f > 1.04 ? -.25 : lo + sin(u * PI) * hi, z = lerp(1.9, 3.92, u); return v.set(sin(z) * cos(e), sin(e), cos(z) * cos(e)); };
+  arc(SUN, (E.clk - 7.2) / 10.3, .03, .52); arc(MOON, ((E.clk - 17.7 + 24) % 24) / 13.4, .08, .55);
+  const si = lerp(a.ki, b.ki, f) * smooth(-.02, .2, SUN.y) * (1 - night), mi = PAL[2].ki * smooth(.02, .2, MOON.y) * night, sun = si >= mi; // the brighter of sun and moon casts the shadows
+  if (hypot(keyDir.x - (sun ? SUN : MOON).x, keyDir.y - (sun ? SUN : MOON).y) > .004) keyDir.copy(sun ? SUN : MOON); if (sun) key.color.lerpColors(a.key, b.key, f); else key.color.copy(PAL[2].key);
+  key.intensity = abs(si - mi) * (1 - q * .75); scene.fog.density = lerp(lerp(a.fd, b.fd, f), .026, q);
   G.uAur.value = E.aur * night * (1 - q * .8);
   G.uKey.value.copy(key.color).multiplyScalar(key.intensity * .3); G.uAmb.value.copy(hemi.color).multiplyScalar(hemi.intensity * .38).add(G.uKey.value);
 }
@@ -181,10 +192,12 @@ const keyDir = V3(0, 1, 0);
 /* ───────── Materials ───────── */
 // one patched standard material: grain noise, snow settling on upward faces, soft rim light
 function surf(o = {}) {
-  const {snow = 0, grain = 0, rim = 0, cut = 0, ...rest} = o;
+  const {snow = 0, grain = 0, rim = 0, cut = 0, indoor = 0, person = 0, ...rest} = o;
   const m = new THREE.MeshStandardMaterial({roughness: .85, vertexColors: true, ...rest});
   m.onBeforeCompile = s => {
     inj(s);
+    if (person) s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uIn;').replace('#include <aomap_fragment>', '#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=1.-uIn*.5;');
+    if (indoor) s.fragmentShader = s.fragmentShader.replace('#include <aomap_fragment>', `#include <aomap_fragment>\n reflectedLight.indirectDiffuse*=${indoor.toFixed(2)};`);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + NZ + 'uniform vec3 uAmb;')
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 wn=inverseTransformDirection(normal,viewMatrix); vec3 wp=vFogW;
@@ -201,10 +214,10 @@ function surf(o = {}) {
        totalEmissiveRadiance+=uAmb*pow(1.-max(dot(normal,normalize(vViewPosition)),0.),3.)*${rim.toFixed(2)};
       #endif`);
   };
-  m.customProgramCacheKey = () => `s${snow}|${grain}|${rim}|${cut}`;
+  m.customProgramCacheKey = () => `s${snow}|${grain}|${rim}|${cut}|${indoor}|${person}`;
   return m;
 }
-const MAT = {wood: surf({snow: .52, grain: .9}), stone: surf({snow: .5, grain: .8}), plain: surf({rim: .22}), fur: surf({rim: .3, roughness: 1}), snow: surf({rim: .25, roughness: .8}), metal: surf({roughness: .45, metalness: .55})};
+const MAT = {wood: surf({snow: .52, grain: .9}), stone: surf({snow: .5, grain: .8}), plain: surf({rim: .22}), fur: surf({rim: .3, roughness: 1, person: 1}), snow: surf({rim: .25, roughness: .8}), metal: surf({roughness: .45, metalness: .55})};
 const glow = (c, i = 1) => new THREE.MeshBasicMaterial({color: col(c).multiplyScalar(i), fog: true});
 
 // Bag: merge many primitives into one vertex-coloured mesh
@@ -385,39 +398,46 @@ star.position.y = TH * 1.035 + .5; star.castShadow = true; const starH = halo('#
 const treeL = new THREE.PointLight(0xffb870, 0, 46, 1.7); treeL.position.set(0, 5, 8.5); tree.add(treeL);
 
 /* ───────── Cabin ───────── */
-const cabin = new THREE.Group(), CA = -.95; cabin.position.set(SITES.cabin.x, terrainH(SITES.cabin.x, SITES.cabin.z), SITES.cabin.z); cabin.rotation.y = CA; scene.add(cabin);
+const cabin = new THREE.Group(), CA = -.95; cabin.position.set(SITES.cabin.x, SITES.cabin.h, SITES.cabin.z); cabin.rotation.y = CA; scene.add(cabin);
 const winMat = glow('#ffa64d', .05); let cabinHalo;
-function buildCabin(cabin, winMat, LG = '#7a5236', LG2 = '#8d6342', DR = '#7d2f2a') { const bulbs = [], b = new Bag(), W = 7, D = 5.4, n = 9, r = .17;
-  for (let i = 0; i < n; i++) { const y = r + i * r * 1.86, c = i % 2 ? LG : LG2; b.add(cyl(r, r, W + .7, 10), c, 0, y, -D / 2, 0, 0, PI / 2); b.add(cyl(r, r, D + .7, 10), c, -W / 2, y + r * .9, 0, PI / 2); b.add(cyl(r, r, D + .7, 10), c, W / 2, y + r * .9, 0, PI / 2);
-    if (y > 2.15) b.add(cyl(r, r, W + .7, 10), c, 0, y, D / 2, 0, 0, PI / 2); else { b.add(cyl(r, r, 2.75, 10), c, -2.47, y, D / 2, 0, 0, PI / 2); b.add(cyl(r, r, 2.75, 10), c, 2.47, y, D / 2, 0, 0, PI / 2); } }
+const grp = (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p?.add(g); return g; };
+function buildCabin(cabin, winMat, LG = '#7a5236', LG2 = '#8d6342', DR = '#7d2f2a', real = false) { const bulbs = [], b = new Bag(), W = 7, D = 5.4, n = 9, r = .17;
+  const run = (y, holes, len, f) => { let e = [[-len / 2, len / 2]]; for (const [c, w, lo, hi] of holes) if (y > lo && y < hi) e = e.flatMap(([a, q]) => [[a, min(q, c - w)], [max(a, c + w), q]].filter(s => s[1] - s[0] > .05)); for (const [a, q] of e) f((a + q) / 2, q - a); }, FH = real ? [[0, .64, 0, 2.2], [-2.3, .58, .9, 1.9], [2.3, .58, .9, 1.9]] : [[0, 1.095, 0, 2.15]], SH = real ? [[0, .56, .9, 1.7]] : [], wy = real ? 1.27 : 1.4;
+  for (let i = 0; i < n; i++) { const y = r + i * r * 1.86, c = i % 2 ? LG : LG2; b.add(cyl(r, r, W + .7, 10), c, 0, y, -D / 2, 0, 0, PI / 2); for (const q of [-1, 1]) run(y + r * .9, SH, D + .7, (m, l) => b.add(cyl(r, r, l, 10), c, q * W / 2, y + r * .9, m, PI / 2)); run(y, FH, W + .7, (m, l) => b.add(cyl(r, r, l, 10), c, m, y, D / 2, 0, 0, PI / 2)); }
   const eave = n * r * 1.86 + .1, rise = 2.3, sl = hypot(D / 2 + .1, rise), ang = atan2(rise, D / 2 + .1);
   for (const s of [-1, 1]) for (let i = 0; i < 9; i++) { const f = i / 9, w2 = D * (1 - f) - .05; b.add(cyl(r, r, w2, 8), i % 2 ? LG : LG2, s * W / 2, eave + i * rise / 9 + .1, 0, PI / 2); }
   b.add(box(W + .5, .16, D + .4), '#5b3d29', 0, .02, 0); b.add(box(W + .3, .14, 2.2), '#6e4b33', 0, .1, D / 2 + 1.1);
   for (const x of [-3.4, -1.15, 1.15, 3.4]) b.add(cyl(.09, .1, 2.6, 8), '#6e4b33', x, 1.4, D / 2 + 2.05); b.add(cyl(.09, .09, W + .4, 8), '#6e4b33', 0, 2.62, D / 2 + 2.05, 0, 0, PI / 2);
   for (const x of [-2.3, 2.3]) b.add(cyl(.05, .05, 2.2, 6), '#6e4b33', x, .95, D / 2 + 2.05, 0, 0, PI / 2);
-  b.add(rbox(1.15, 2.05, .12, .04), DR, 0, 1.15, D / 2 + .02); for (let i = -2; i < 3; i++) b.add(box(.02, 1.9, .14), '#5a1f1c', i * .22, 1.15, D / 2 + .03); b.add(sph(.05, 8, 8), '#d9a441', .42, 1.1, D / 2 + .12);
+  if (real) { for (const q of [-1, 1]) b.add(box(.12, 2.15, .42), '#5b3d29', q * .68, 1.2, D / 2); b.add(box(1.48, .14, .42), '#5b3d29', 0, 2.3, D / 2); } else { b.add(rbox(1.15, 2.05, .12, .04), DR, 0, 1.15, D / 2 + .02); for (let i = -2; i < 3; i++) b.add(box(.02, 1.9, .14), '#5a1f1c', i * .22, 1.15, D / 2 + .03); b.add(sph(.05, 8, 8), '#d9a441', .42, 1.1, D / 2 + .12); }
   for (const x of [-2.3, 2.3]) { b.add(box(1.3, .1, .16), '#efe3cf', x, .82, D / 2 + .22); b.add(box(1.3, .1, .16), '#efe3cf', x, 1.95, D / 2 + .22); for (const k of [-.6, 0, .6]) b.add(box(k ? .1 : .05, 1.1, .16), '#efe3cf', x + k, 1.4, D / 2 + .22); b.add(box(1.1, .04, .15), '#efe3cf', x, 1.4, D / 2 + .22); }
   b.add(rbox(1.5, .09, .42, .03), '#8d6342', -2.3, .55, D / 2 + .7); for (const k of [-.6, .6]) b.add(box(.1, .4, .36), '#6e4b33', -2.3 + k, .33, D / 2 + .7);
   for (let i = 0; i < 13; i++) b.add(cyl(.1, .1, .5, 8), '#a87a50', 1.6 + (i % 5) * .22 + (floor(i / 5) % 2) * .1, .28 + floor(i / 5) * .19, D / 2 + .5, PI / 2);
   b.mesh(MAT.wood, cabin);
   const s = new Bag(), sb = (w, l) => { const g = rbox(w, .34, l, .16); return g; };
   s.add(sb(W + 1.3, sl + .85), '#eef3ff', 0, eave + rise / 2 + .08, D / 4 + .18, ang); s.add(sb(W + 1.3, sl + .85), '#eef3ff', 0, eave + rise / 2 + .08, -D / 4 - .18, -ang); s.add(cap(.2, W + .85), '#eef3ff', 0, eave + rise + .27, 0, 0, 0, PI / 2);
-  s.add(sb(W + .9, 2.6), '#eef3ff', 0, 2.95, D / 2 + 1.35, .17); s.add(sph(1, 16, 10), '#eef3ff', 0, -.12, -D / 2 - .6, 0, 0, 0, 4.6, .7, 1.3); s.add(sph(1, 16, 10), '#eef3ff', W / 2 + .7, -.1, -.4, 0, 0, 0, 1.2, .75, 3); s.add(sph(1, 16, 10), '#eef3ff', -W / 2 - .7, -.1, -.2, 0, 0, 0, 1.2, .8, 3);
+  s.add(sb(W + .9, 2.6), '#eef3ff', 0, 2.95, D / 2 + 1.35, .17); s.add(sph(1, 16, 10), '#eef3ff', 0, -.12, -D / 2 - (real ? 1.5 : .6), 0, 0, 0, 4.6, .7, 1.3); s.add(sph(1, 16, 10), '#eef3ff', W / 2 + (real ? 1.42 : .7), -.1, -.4, 0, 0, 0, 1.2, .75, 3); s.add(sph(1, 16, 10), '#eef3ff', -W / 2 - (real ? 1.42 : .7), -.1, -.2, 0, 0, 0, 1.2, .8, 3);
   s.mesh(MAT.snow, cabin);
-  const st = new Bag(); for (let i = 0; i < 10; i++) for (let k = 0; k < 4; k++) { const a = k * PI / 2 + (i % 2) * .4; st.add(rbox(.62, .4, .5, .09), ['#7b7680', '#8b8488', '#6a6670'][(i + k) % 3], 2 + cos(a) * .28, 3.1 + i * .27, -1 + sin(a) * .28, 0, -a, 0); } st.add(rbox(1.25, .16, 1.25, .05), '#8b8488', 2, 5.85, -1); st.mesh(MAT.stone, cabin);
-  const pane = new THREE.Mesh(mergeGeometries([-2.3, 2.3].map(x => new THREE.PlaneGeometry(1.15, 1.1).translate(x, 1.4, D / 2 + .19)).concat([-1, 1].map(q => new THREE.PlaneGeometry(1.1, .9).rotateY(q * PI / 2).translate(q * (W / 2 + .2), 1.4, 0)))), winMat); cabin.add(pane);
-  for (const q of [-1, 1]) new Bag().add(box(.08, 1.1, .07), '#efe3cf').add(box(.08, .06, 1.2), '#efe3cf').add(box(.1, .1, 1.4), '#efe3cf', 0, .5).add(box(.1, .1, 1.4), '#efe3cf', 0, -.5).mesh(MAT.plain, cabin, q * (W / 2 + .22), 1.4, 0);
-  const wr = new Bag(); for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 * 2; wr.add(cone(.05, .2, 5), i % 3 ? '#2c5a3a' : '#3f7350', cos(a) * RR(.24, .32), sin(a) * RR(.24, .32), RR(0, .06), RR(-.6, .6), RR(-.6, .6), a + RR(.6, 1.9)); } for (let i = 0; i < 9; i++) wr.add(sph(.035, 8, 6), '#d8342f', cos(i * 2.2) * .28, sin(i * 2.2) * .28, .1); wr.add(sph(.07, 8, 6), '#d8342f', -.07, -.3, .1, 0, 0, .4, 1.3, .8, .7).add(sph(.07, 8, 6), '#d8342f', .07, -.3, .1, 0, 0, -.4, 1.3, .8, .7); wr.mesh(MAT.plain, cabin, 0, 1.7, D / 2 + .22);
+  const CX = real ? 0 : 2, CZ = real ? -1.9 : -1, st = new Bag(); for (let i = 0; i < 10; i++) for (let k = 0; k < 4; k++) { const a = k * PI / 2 + (i % 2) * .4; st.add(rbox(.62, .4, .5, .09), ['#7b7680', '#8b8488', '#6a6670'][(i + k) % 3], CX + cos(a) * .28, 3.1 + i * .27, CZ + sin(a) * .28, 0, -a, 0); } st.add(rbox(1.25, .16, 1.25, .05), '#8b8488', CX, 5.85, CZ); st.mesh(MAT.stone, cabin);
+  const pane = new THREE.Mesh(mergeGeometries([-2.3, 2.3].map(x => new THREE.PlaneGeometry(1.15, 1.1).translate(x, 1.4, D / 2 + (real ? .1 : .19))).concat([-1, 1].map(q => new THREE.PlaneGeometry(1.1, .9).rotateY(q * PI / 2).translate(q * (W / 2 + (real ? .1 : .2)), wy, 0)))), winMat); if (real) pane.renderOrder = 2; cabin.add(pane);
+  for (const q of [-1, 1]) new Bag().add(box(.08, 1.1, .07), '#efe3cf').add(box(.08, .06, 1.2), '#efe3cf').add(box(.1, .1, 1.4), '#efe3cf', 0, .5).add(box(.1, .1, 1.4), '#efe3cf', 0, -.5).mesh(MAT.plain, cabin, q * (W / 2 + .22), wy, 0);
+  const wr = new Bag(); for (let i = 0; i < 46; i++) { const a = i / 46 * 6.283 * 2; wr.add(cone(.05, .2, 5), i % 3 ? '#2c5a3a' : '#3f7350', cos(a) * RR(.24, .32), sin(a) * RR(.24, .32), RR(0, .06), RR(-.6, .6), RR(-.6, .6), a + RR(.6, 1.9)); } for (let i = 0; i < 9; i++) wr.add(sph(.035, 8, 6), '#d8342f', cos(i * 2.2) * .28, sin(i * 2.2) * .28, .1); wr.add(sph(.07, 8, 6), '#d8342f', -.07, -.3, .1, 0, 0, .4, 1.3, .8, .7).add(sph(.07, 8, 6), '#d8342f', .07, -.3, .1, 0, 0, -.4, 1.3, .8, .7); const DO = grp(cabin, 0, 0, 0); if (real) { DO.position.set(-.62, .17, D / 2); cabin.userData.door = DO; const db = new Bag().add(rbox(1.22, 2.05, .09, .03), DR, .62, 1.03, 0); for (let i = -2; i < 3; i++) db.add(box(.02, 1.92, .11), '#5a1f1c', .62 + i * .23, 1.03, 0); for (const y of [.35, 1.7]) db.add(rbox(1.1, .1, .12, .02), '#5a1f1c', .62, y, 0).add(rbox(.5, .05, .13, .01), '#2c3038', .28, y, 0); for (const q of [-1, 1]) db.add(sph(.05, 10, 8), '#d9a441', 1.12, .98, q * .09); db.mesh(MAT.plain, DO); } wr.mesh(MAT.plain, DO, real ? .62 : 0, real ? 1.5 : 1.7, real ? .1 : D / 2 + .16);
   const strand = (pts, sag) => { for (let j = 0; j < pts.length - 1; j++) { const [a, c] = [pts[j], pts[j + 1]], L = hypot(c[0] - a[0], c[1] - a[1], c[2] - a[2]), m = max(3, floor(L / .3)); for (let i = 0; i < m; i++) { const f = i / m; bulbs.push([lerp(a[0], c[0], f), lerp(a[1], c[1], f) - sin(f * PI) * sag, lerp(a[2], c[2], f)]); } } };
   strand([[-3.9, 2.58, 4.85], [-1.15, 2.58, 4.85], [1.15, 2.58, 4.85], [3.9, 2.58, 4.85]], .28); for (const x of [-4.1, 4.1]) strand([[x, eave - .25, 3.2], [x, eave + rise + .1, 0], [x, eave - .25, -3.2]], 0);
   const bm = new THREE.InstancedMesh(sph(.06, 8, 6), new THREE.MeshBasicMaterial({color: 0x20242e}), bulbs.length); bulbs.forEach((p, i) => { bm.setMatrixAt(i, _m.makeTranslation(...p)); bm.setColorAt(i, col(['#ffb45e', '#ff5f4e', '#ffd98a', '#7fe0a0', '#79c4ff'][i % 5])); }); cabin.add(bm); cabin.userData.bulbs = bm;
   const hl = halo('#ff9a45', 0, .3); hl.position.set(0, 1.5, D / 2 + .8); cabin.add(hl); return hl;
 }
-cabinHalo = buildCabin(cabin, winMat);
+// real glass: clear in the middle, frosted at the edges, see-through from both sides
+const glassMat = new THREE.ShaderMaterial({uniforms: G, transparent: true, depthWrite: false, side: THREE.DoubleSide, vertexShader: 'varying vec2 v;varying vec3 w;void main(){v=uv;vec4 p=modelMatrix*vec4(position,1.);w=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}', fragmentShader: NZ + 'uniform vec3 uAmb;varying vec2 v;varying vec3 w;void main(){float e=max(abs(v.x-.5),abs(v.y-.5))*2.;float n=fb(v*8.+w.xz);float fr=smoothstep(.72,1.3,e+n*.42+(1.-v.y)*.12);float f=.05+.12*pow(ns(v*3.+1.),2.);gl_FragColor=vec4(uAmb*1.1+vec3(.02,.03,.05),clamp(fr*.85+f,0.,.9));}'});
+cabinHalo = buildCabin(cabin, glassMat, undefined, undefined, undefined, true);
 const cabinL = new THREE.PointLight(0xff9a45, 0, 22, 1.8); cabinL.position.set(0, 1.9, 4); cabin.add(cabinL);
-const HOUSES = [{x: cabin.position.x, z: cabin.position.z, a: CA, k: 1}];
+const HOUSES = [{x: cabin.position.x, z: cabin.position.z, a: CA, k: 1, open: 1}];
+// walls, porch rails and furniture of the home cabin, in its own coordinates
+const CABR = [[-3.9, 3.9, -3, -2.42], [-3.9, -3.22, -3, 2.95], [3.22, 3.9, -3, 2.95], [-3.9, -.62, 2.45, 2.95], [.62, 3.9, 2.45, 2.95], [-3.5, -1.05, 4.62, 4.88], [1.05, 3.5, 4.62, 4.88], [-3.1, -1.5, 3.15, 3.65], [1.45, 2.8, 2.95, 3.5], [-1.6, 1.6, -2.5, -1.5], [-3.25, -1.95, -2.4, -1.15], [-3.25, -1.72, -.05, 2.45], [.85, 1.9, -.72, .42], [1.75, 2.45, .67, 1.37], [2.05, 3.25, -2.5, -2.05]];
+const cabOut = (o, rad) => { rad = min(rad, .2); let [x, z] = cabL(o.x, o.z), hit = 0; if (abs(x) > 4.3 || z < -3.4 || z > 5.3) return; for (let q = 0; q < 2; q++) for (const [a, b, c, d] of CABR) { const l = x - a + rad, r2 = b + rad - x, t = z - c + rad, u = d + rad - z; if (l <= 0 || r2 <= 0 || t <= 0 || u <= 0) continue; const m = min(l, r2, t, u); hit = 1; if (m === l) x = a - rad; else if (m === r2) x = b + rad; else if (m === t) z = c - rad; else z = d + rad; } if (hit) [o.x, o.z] = cabW(x, z); };
 const boxOut = (o, rad) => { for (const H of HOUSES) if (abs(o.x - H.x) < 12 && abs(o.z - H.z) < 12) houseOut(o, rad, H); };
-const houseOut = (o, rad, H) => { // keep o outside the walls
+const houseOut = (o, rad, H, solid) => { // keep o outside the walls
+  if (H.open && !solid) return cabOut(o, rad);
   const K = H.k, c = cos(H.a), s = sin(H.a), dx = o.x - H.x, dz = o.z - H.z; let lx = dx * c - dz * s, lz = dx * s + dz * c; const hx = 3.9 * K + rad, z0 = -3.1 * K - rad, z1 = (H.p ?? 4.75) * K + rad; if (abs(lx) > hx || lz < z0 || lz > z1) return;
   const d = [hx - lx, lx + hx, z1 - lz, lz - z0], m = min(...d); if (m === d[0]) lx = hx; else if (m === d[1]) lx = -hx; else if (m === d[2]) lz = z1; else lz = z0; o.x = H.x + lx * c + lz * s; o.z = H.z - lx * s + lz * c;
 };

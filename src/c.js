@@ -1,6 +1,5 @@
 
 /* ───────── Characters ───────── */
-const grp = (p, x = 0, y = 0, z = 0) => { const g = new THREE.Group(); g.position.set(x, y, z); p?.add(g); return g; };
 const hero = grp(scene), body = grp(hero), H = {};
 { const coat = '#a8322c', coat2 = '#8a2722', fur = '#f1e6d6', dark = '#2f3a52', skin = '#f0bd98';
   H.torso = grp(body, 0, .62, 0);
@@ -44,10 +43,10 @@ const stag = deer[0];
 /* ───────── VFX ───────── */
 const ptMat = (vs, fs, u, blend) => new THREE.ShaderMaterial({uniforms: {...G, ...u}, transparent: true, depthWrite: false, blending: blend || THREE.NormalBlending, vertexShader: 'uniform float uTime,uPx;' + vs, fragmentShader: fs});
 // snowfall: endless box that wraps around the camera
-const snowU = {uOff: {value: V3(0, 0, 0)}, uAmt: {value: .6}};
+const snowU = {uCab: {value: new THREE.Vector4(CB.x, CB.z, CB.c, CB.s)}, uCabY: {value: SITES.cabin.h}, uOff: {value: V3(0, 0, 0)}, uAmt: {value: .6}};
 { const n = 9000, a = new Float32Array(n * 3), s = new Float32Array(n); for (let i = 0; i < n * 3; i++) a[i] = R(); for (let i = 0; i < n; i++) s[i] = i / n; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(a, 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 1));
-  const p = new THREE.Points(g, ptMat(`attribute float s;uniform vec3 uOff,uLan,uAmb;uniform float uAmt;varying vec3 vC;varying float vA;
-   void main(){ vec3 L=vec3(44.,26.,44.); vec3 w=position*L+uOff*(.7+.6*fract(s*77.))+vec3(sin(uTime*.7+s*300.),0.,cos(uTime*.6+s*500.))*.35; w=mod(w-cameraPosition,L)-L*.5+cameraPosition; vec4 mv=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; gl_PointSize=clamp((.022+.035*fract(s*31.))*uPx/d,0.,26.); vA=step(s,uAmt)*smoothstep(.4,1.8,d)*(1.-smoothstep(15.,22.,d))*.85; float l=length(w-uLan); vC=uAmb*1.1+vec3(1.,.55,.2)*1.4/(1.+l*l*.45); }`,
+  const p = new THREE.Points(g, ptMat(`attribute float s;uniform vec4 uCab;uniform float uCabY;uniform vec3 uOff,uLan,uAmb;uniform float uAmt;varying vec3 vC;varying float vA;
+   void main(){ vec3 L=vec3(44.,26.,44.); vec3 w=position*L+uOff*(.7+.6*fract(s*77.))+vec3(sin(uTime*.7+s*300.),0.,cos(uTime*.6+s*500.))*.35; w=mod(w-cameraPosition,L)-L*.5+cameraPosition; vec4 mv=viewMatrix*vec4(w,1.); gl_Position=projectionMatrix*mv; float d=-mv.z; gl_PointSize=clamp((.022+.035*fract(s*31.))*uPx/d,0.,26.); vA=step(s,uAmt)*smoothstep(.4,1.8,d)*(1.-smoothstep(15.,22.,d))*.85; { vec2 q=w.xz-uCab.xy; vec2 c=vec2(q.x*uCab.z-q.y*uCab.w,q.x*uCab.w+q.y*uCab.z); if(abs(c.x)<3.7&&c.y>-2.9&&c.y<4.95&&w.y<uCabY+(c.y>2.8?2.7:3.4)) vA=0.; } float l=length(w-uLan); vC=uAmb*1.1+vec3(1.,.55,.2)*1.4/(1.+l*l*.45); }`,
    'varying vec3 vC;varying float vA;void main(){float d=length(gl_PointCoord-.5);float a=smoothstep(.5,.12,d)*vA;if(a<.01)discard;gl_FragColor=vec4(vC,a);}', snowU)); p.frustumCulled = false; p.renderOrder = 5; scene.add(p); }
 // general pooled particles: snow spray, sparks, embers, magic dust
 const PN = 1600, pool = {i: 0, l: Array.from({length: PN}, () => ({t: 0, x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, g: 0, d: 1, L: 1, s: .1, k: 0}))};
@@ -61,7 +60,7 @@ const burst = (x, y, z, n, v, k = 2) => { for (let i = 0; i < n; i++) { const a 
 // looping plume (chimney + campfire smoke, embers) computed on the GPU
 function plume(parent, x, y, z, n, h, w, size, cStr, blend) { const s = new Float32Array(n), g = new THREE.BufferGeometry(); for (let i = 0; i < n; i++) s[i] = R(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('s', new THREE.BufferAttribute(s, 1)); const u = {uOn: {value: 0}};
   const p = new THREE.Points(g, ptMat(`attribute float s;uniform float uOn;varying float a;void main(){float f=fract(s*7.+uTime*(.09+s*.05)*${(8 / h).toFixed(2)});vec4 w=modelMatrix*vec4(0.,0.,0.,1.);w.y+=f*${h.toFixed(1)};w.x+=sin(s*40.+uTime*.6+f*4.)*${w.toFixed(2)}*f+f*f*${(h * .3).toFixed(2)};w.z+=cos(s*70.+uTime*.5+f*3.)*${w.toFixed(2)}*f;vec4 mv=viewMatrix*w;gl_Position=projectionMatrix*mv;gl_PointSize=min(${size.toFixed(3)}*${blend ? '1.' : '(.4+f*1.8)'}*uPx/-mv.z,300.);a=smoothstep(0.,.12,f)*(1.-f)*uOn;}`, `uniform vec3 uAmb;varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;float k=exp(-d*d*3.)*(1.-smoothstep(.75,1.,d))*a;${cStr}}`, u, blend)); p.position.set(x, y, z); p.frustumCulled = false; p.renderOrder = 4; parent.add(p); p.on = u.uOn; return p; }
-const smoke = plume(cabin, 2, 6, -1, 46, 9, 1, .75, 'gl_FragColor=vec4(uAmb*.75+.04,k*.3);');
+const smoke = plume(cabin, 0, 6, -1.9, 46, 9, 1, .75, 'gl_FragColor=vec4(uAmb*.75+.04,k*.3);');
 const flameG = new THREE.PlaneGeometry(1, 1).translate(0, .5, 0);
 const flameM = seedv => new THREE.ShaderMaterial({uniforms: {...G, uS: {value: 1}, uSd: {value: seedv}}, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
   vertexShader: 'uniform float uS;varying vec2 v;void main(){v=uv;vec4 w=modelMatrix*vec4(0.,0.,0.,1.);vec3 f=normalize(vec3(cameraPosition.x-w.x,0.,cameraPosition.z-w.z));vec3 r=vec3(f.z,0.,-f.x);w.xyz+=r*position.x*1.25*(.5+.5*uS)+vec3(0.,position.y*1.75*uS,0.)+f*.12;gl_Position=projectionMatrix*viewMatrix*w;}',
@@ -76,15 +75,15 @@ function addFire(x, z, home, life = T.fireLife) { const g = grp(scene, x, ground
   const f = {x, z, home, life, max: life, g, fl, h, em, sm, s: 0, warmTo: 0}; fires.push(f); return f; }
 const homeFire = addFire(8.6, 6.5, true, 0); homeFire.g.rotation.y = atan2(0 - 8.6, 0 - 6.5) + PI; // seat looks across the fire at the tree
 const lit = f => f.life > 0;
-function updFires(dt, px, pz) { for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (!f.home && f.life > 0) f.life -= dt; const goal = f.life > 0 ? (f.home ? 1.1 : .45 + .55 * clamp(f.life / 70)) : 0; f.s = damp(f.s, goal, 2.5, dt); f.fl.forEach((m, k) => { m.material.uniforms.uS.value = f.s * (k ? .72 : 1); m.visible = f.s > .02; }); f.h.scale.setScalar(f.s * (3.6 + sin(G.uTime.value * 9 + i) * .18)); f.em.on.value = f.s; f.sm.on.value = f.s; f.d = hypot(px - f.x, pz - f.z);
+function updFires(dt, px, pz) { for (let i = fires.length - 1; i >= 0; i--) { const f = fires[i]; if (!f.home && f.life > 0) f.life -= dt; const goal = f.life > 0 ? (f.home ? 1.1 : .45 + .55 * clamp(f.life / 70)) : 0; f.s = damp(f.s, goal, 2.5, dt); f.fl.forEach((m, k) => { m.material.uniforms.uS.value = f.s * (k ? .72 : 1) * (f.k || 1); m.visible = f.s > .02; }); f.h.scale.setScalar(f.s * (f.k || 1) * (3.6 + sin(G.uTime.value * 9 + i) * .18)); f.em.on.value = f.s; f.sm.on.value = f.s; f.d = hypot(px - f.x, pz - f.z); if (f.indoor && !S.in) f.d = max(9, f.d);
     if (!f.home && f.life <= 0 && f.s < .02) { f.life = -1; if (f.d > 45) { scene.remove(f.g); fires.splice(i, 1); } } }
-  const on = fires.filter(f => f.s > .03).sort((a, b) => a.d - b.d); fireLights.forEach((l, i) => { const f = on[i]; if (!f) { l.intensity = 0; return; } const t = G.uTime.value * 7 + i * 9; l.position.set(f.x + sin(t * .9) * .06, f.g.position.y + .85 + sin(t) * .05, f.z + cos(t * .8) * .06); l.intensity = f.s * (13 + sin(t) * 1.4 + sin(t * 2.7) * 1.4) * (.55 + G.uNight.value * .45); }); }
+  const on = fires.filter(f => f.s > .03).sort((a, b) => a.d - b.d); fireLights.forEach((l, i) => { const f = on[i]; if (!f) { l.intensity = 0; return; } const t = G.uTime.value * 7 + i * 9; l.position.set(f.x + sin(t * .9) * .06, f.g.position.y + .85 + sin(t) * .05, f.z + cos(t * .8) * .06); l.distance = f.indoor ? 8 : 26; l.intensity = f.s * (f.indoor ? .62 : 1) * (13 + sin(t) * 1.4 + sin(t * 2.7) * 1.4) * (.55 + G.uNight.value * .45); }); }
 
 /* ───────── Places and pickups ───────── */
 const spots = []; // {x,z,y,r,label(),act()}
 const at = (s, dx, dz) => [s.x + dx, s.z + dz];
 const sticks = [], berries = [];
-const scatter = (n, f, near) => { let k = 0; for (let i = 0; i < 9000 && k < n; i++) { const a = R() * 6.283, r = 12 + Math.sqrt(R()) * 225, x = cos(a) * r, z = sin(a) * r; if (hypot(x - LAKE.x, z - LAKE.z) < 40 || solids.some(s => hypot(x - s.x, z - s.z) < s.r + .7)) continue; if (near && pathDist(x, z) > near) continue; if (RAIL.near(x, z).d < 4 || RUN.near(x, z).d < 9) continue; f(x, z); k++; } };
+const scatter = (n, f, near) => { let k = 0; for (let i = 0; i < 9000 && k < n; i++) { const a = R() * 6.283, r = 12 + Math.sqrt(R()) * 225, x = cos(a) * r, z = sin(a) * r; if (hypot(x - LAKE.x, z - LAKE.z) < 40 || solids.some(s => hypot(x - s.x, z - s.z) < s.r + .7)) continue; if (near && pathDist(x, z) > near) continue; { const [a, b] = cabL(x, z); if (abs(a) < 5.2 && b > -4.2 && b < 6.5) continue; } if (RAIL.near(x, z).d < 4 || RUN.near(x, z).d < 9) continue; f(x, z); k++; } };
 for (const [x, z] of [[-1.5, 29.5], [2.8, 24], [-4.5, 20], [5, 15], [12, 11]]) sticks.push({x, z}); scatter(190, (x, z) => sticks.push({x, z}), 14); scatter(95, (x, z) => berries.push({x, z}), 13);
 const stickG = (() => { const b = new Bag(); for (const [x, y, a, l] of [[-.12, .07, .2, .95], [.1, .07, -.15, .85], [0, .19, .5, .9], [.02, .28, -.6, .5]]) b.add(cyl(.05, .062, l, 8), '#8a5f3f', x, y, 0, PI / 2, 0, a).add(cyl(.045, .045, l + .015, 8), '#e0b887', x, y, 0, PI / 2, 0, a); return b.geo(); })();
 const berryG = (() => { const b = new Bag(); for (let i = 0; i < 9; i++) { const a = i * 2.4, t = .35 + (i % 3) * .12, l = .8 + (i % 4) * .12; const ex = cos(a) * sin(t) * l, ey = cos(t) * l, ez = sin(a) * sin(t) * l; b.add(cyl(.008, .02, l, 5), '#5a4338', ex / 2, ey / 2, ez / 2, sin(a) * t, 0, -cos(a) * t); for (let k = 0; k < 6; k++) { const f = .5 + k * .1; b.add(sph(.043, 8, 6), k % 2 ? '#d92f2a' : '#ef5146', ex * f + RR(-.05, .05), ey * f + RR(-.02, .05), ez * f + RR(-.05, .05)); } } return b.geo(); })();

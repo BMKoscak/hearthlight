@@ -15,7 +15,9 @@ A game by [The Benn](https://github.com/BMKoscak) and [Blind Dragon Studios](htt
 - A stag you can ride, once he trusts you
 - The Long Run: a ten-gate sled race with medals
 - Nutcracker bowling with giant snowballs you roll yourself
-- A village, a hot spring, a frozen waterfall, and a cabin you can go inside
+- A full day and night, with a moving sun and moon, about 22 minutes long
+- A cabin you walk into, with real windows, a fire, an armchair and a bed to sleep until morning
+- A village, a hot spring and a frozen waterfall
 - 24 golden baubles that unlock outfits
 - Gentle survival: wood, campfires, berry tea. Freeze and you wake up by the fire. You can also turn the cold off.
 
@@ -31,7 +33,7 @@ A game by [The Benn](https://github.com/BMKoscak) and [Blind Dragon Studios](htt
 | Q | , | Ask the fox to lead |
 | R | / | Throw a snowball |
 | C | | Change outfit |
-| T | | Change the time of day |
+| T | | Skip ahead in the day |
 | Esc | | Pause, graphics, sound |
 
 Touch controls appear on phones.
