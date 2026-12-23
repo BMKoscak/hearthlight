@@ -92,7 +92,9 @@ const terrainH = (x, z) => {
 };
 const iceY = LAKE.h - .25;
 const onIce = (x, z) => hypot(x - LAKE.x, z - LAKE.z) < 40 && terrainH(x, z) < iceY;
-const groundH = (x, z) => { let h = terrainH(x, z); if (abs(x - CB.x) < 7 && abs(z - CB.z) < 7) { const [a, b] = cabL(x, z); if (abs(a) < 3.6 && b > -2.8 && b < 4.9) h = max(h, SITES.cabin.h + .17); } return h < iceY && hypot(x - LAKE.x, z - LAKE.z) < 42 ? iceY : h; };
+// station platforms you can stand on: a flat deck with a ramp at each end and one behind
+const DECKS = [], deckH = (x, z) => { for (const d of DECKS) { const dx = x - d.x, dz = z - d.z; if (abs(dx) + abs(dz) > 20) continue; const a = (dx * d.c - dz * d.s) * d.q, bs = dx * d.s + dz * d.c, b = abs(bs); if (b < 11 && a > d.x0[clamp(floor((bs + 11) / .5), 0, 43)] - .02 && a < 3.95) { if (b < 8.32) return d.y; if (b < 11) return d.y - (b - 8.32) * .42; } else if (a >= 3.95 && a < 6.7 && b < 1.42) return d.y - (a - 3.95) * .5; } return -1e3; }, onDeck = (x, z) => deckH(x, z) > terrainH(x, z);
+const groundH = (x, z) => { let h = max(terrainH(x, z), deckH(x, z)); if (abs(x - CB.x) < 7 && abs(z - CB.z) < 7) { const [a, b] = cabL(x, z); if (abs(a) < 3.6 && b > -2.8 && b < 4.9) h = max(h, SITES.cabin.h + .17); } return h < iceY && hypot(x - LAKE.x, z - LAKE.z) < 42 ? iceY : h; };
 
 /* ───────── Renderer, shared uniforms, sky ───────── */
 const canvas = $('c');
@@ -175,7 +177,7 @@ const PAL = [
   {zen: '#4672b4', hor: '#e2adab', sun: '#ffa552', fog: '#cfa3ae', hs: '#a4bdf0', hg: '#d7a79b', hi: 1.45, key: '#ffb06a', ki: 5.2, fd: .0033},
   {zen: '#22397a', hor: '#9583ba', sun: '#f08c93', fog: '#7a78ad', hs: '#8ba3e6', hg: '#9a87b8', hi: 1.5, key: '#e59ac0', ki: .5, fd: .005},
   {zen: '#081233', hor: '#2c4c82', sun: '#35568c', fog: '#1f3666', hs: '#6286d2', hg: '#46639f', hi: 1.15, key: '#b3caff', ki: 2.1, fd: .0038}
-  , {zen: '#1f62d0', hor: '#8fbdf2', sun: '#ffe6b8', fog: '#94baea', hs: '#8db4fa', hg: '#c4d2f0', hi: 1.3, key: '#ffeccb', ki: 4.6, fd: .0021}
+  , {zen: '#1f62d0', hor: '#8fbdf2', sun: '#ffe6b8', fog: '#94baea', hs: '#8db4fa', hg: '#c4d2f0', hi: 1.22, key: '#ffeccb', ki: 4.0, fd: .0021}
 ].map(p => { for (const k of ['zen', 'hor', 'sun', 'fog', 'hs', 'hg', 'key']) p[k] = col(p[k]); return p; });
 const E = {clk: 16, skip: 0, tod: 0, squall: 0, aur: 0, aurGoal: 0};
 // hour of the day -> palette (0 golden, 1 blue hour, 2 night, 3 day)
@@ -372,7 +374,7 @@ function leafMat(cut) {
      .replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
      .replace('#include <alphatest_fragment>', `diffuseColor.a*=1.+min(2.,length(fwidth(vMapUv))*26.);\n#include <alphatest_fragment>
      #if ${cut ? 1 : 0}
-      { vec2 sc=(gl_FragCoord.xy/uRes-.5)*vec2(uRes.x/uRes.y,1.); float dz=vViewPosition.z; float k=(1.-smoothstep(.22,.42,length(sc)))*(1.-smoothstep(uCut-1.1,uCut-.3,dz)); k=max(k,step(.01,uCut)*(1.-smoothstep(2.4,3.6,dz))); float bay=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(k>bay+.03) discard; }
+      { vec2 sc=(gl_FragCoord.xy/uRes-.5)*vec2(uRes.x/uRes.y,1.); float dz=vViewPosition.z; float k=(1.-smoothstep(.22,.42,length(sc)))*(1.-smoothstep(uCut-1.1,uCut-.3,dz)); k=max(k,step(.01,uCut)*(1.-smoothstep(2.4,3.6,dz))); float bay=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715)))); if(k*1.05>bay+.02) discard; }
      #endif`)
      .replace('#include <emissivemap_fragment>', `{ vec3 vd=normalize(vFogW-cameraPosition); totalEmissiveRadiance+=diffuseColor.rgb*uKey*pow(max(dot(vd,uSun),0.),6.)*.5; }`);
   }; m.customProgramCacheKey = () => 'leaf' + cut; return m;

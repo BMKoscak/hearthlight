@@ -18,7 +18,7 @@ The game's own code, and everything built by that code, is released under the GN
 - Fox, stag and deer: Ultimate Animated Animal Pack by Quaternius (https://quaternius.com), CC0 1.0.
 - Owl: Free Low-Poly Animals by Vuena (https://github.com/Vuena/free-low-poly-animals-cc0), CC0 1.0.
 - Train, presents, nutcracker, gingerbread man, candy canes, stockings, bench: Holiday Kit by Kenney (https://kenney.nl), CC0 1.0.
-- Everything else (terrain, trees, cabins, passenger carriages, the traveller, the conductor and his passengers, props) is built in code.
+- Everything else (terrain, trees, cabins, passenger carriages, the traveller, stations, the conductor and all the train passengers, props) is built in code.
 
 ## Libraries
 

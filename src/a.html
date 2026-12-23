@@ -88,6 +88,18 @@ body.ttl #pbtn,body.ttl #touch{display:none}
 .page label{font-weight:700;font-size:15px}.page small{display:block;margin:4px 0 14px;color:#6d5a48}
 .page textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:2px solid #b89f7c;border-radius:10px;background:#fffaf0;color:#33261c;font:500 16px/1.45 "Nunito Sans",sans-serif;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
 .page textarea:focus{outline:3px solid #c9802a;outline-offset:1px}
+body:has(#mini:not(.hide)) .tb{visibility:hidden}
+#mini.fish,#mini.arrange,#mini.guitar{place-items:end center;padding-bottom:calc(24px + var(--b))}.tch #mini.fish,.tch #mini.arrange,.tch #mini.guitar{padding-bottom:calc(36px + var(--b))}
+#mini.fish .card,#mini.arrange .card,#mini.guitar .card,#mini.cocoa .card{width:min(400px,92vw);padding:12px 18px 14px;background:#0d1730d0}#mini.fish h3,#mini.arrange h3,#mini.cocoa h3{font-size:20px;margin:0 0 8px}#mini.fish p,#mini.arrange p,#mini.cocoa p{margin:6px 0 0}#mini.cocoa{padding-bottom:calc(24px + var(--b))}
+#mini .btn{min-height:44px}#mini.fish .btn{margin-top:10px}.row.mid{justify-content:center;margin-top:10px;gap:8px}#mini .slim{padding:14px 16px}#mini .wh{color:#ffd9a0;font-weight:700}
+#big{position:fixed;inset:0;display:grid;place-items:center;font:400 clamp(64px,17vw,190px)/1 Gloock,Georgia,serif;text-align:center;text-shadow:0 4px 50px #0a1228;opacity:0;pointer-events:none;transition:opacity .4s;z-index:5}#big.on{opacity:1}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;transition:opacity .35s;z-index:6}#flash.on{opacity:.85;transition:none}
+#photo{pointer-events:none;z-index:4;transition-duration:.2s}
+#photo .pb{position:absolute;left:50%;bottom:calc(20px + var(--b));transform:translateX(-50%);display:grid;gap:10px;justify-items:center;width:min(640px,94vw)}#photo .row{justify-content:center;pointer-events:auto;gap:8px}#photo .btn{min-height:44px;padding:0 16px}
+#phT{margin:0;font-weight:700;text-shadow:0 1px 8px #000c}
+.ph #hud,.ph #pbtn,.ph .tb{visibility:hidden}.ph.scope #photo{background:radial-gradient(circle at 50% 46%,#0000 min(39vh,44vw),#05080f min(40vh,45vw))}.ph.scope #ph1,.ph.scope #ph2,.ph.scope #ph3{display:none}
+#cnt{color:#ffd9a0;font-weight:700}
+#todo{margin:0 0 18px;padding-left:20px;line-height:1.5}#todo:empty{display:none}
 #load{display:grid;place-items:center;background:var(--night);font:400 26px Gloock,Georgia,serif;z-index:9;text-align:center;padding:24px}
 @media(max-width:600px){#title p{font-size:16px}.keys{font-size:14px;gap:8px 14px}.btn{padding:0 18px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
@@ -119,23 +131,29 @@ body.ttl #pbtn,body.ttl #touch{display:none}
 <div id="title" class="lay hide">
   <h1>Hearthlight</h1>
   <p>Christmas Eve. The lights have blown off the great tree and scattered across the valley. You have a lantern, a fox, and the whole night.</p>
+  <p id="cnt" style="margin:-8px 0 18px"></p>
   <div class="row"><button class="btn" id="go">Step into the snow</button><button class="btn q" id="go2">Just wander, no cold</button><button class="btn q" id="fresh" hidden>Start over</button></div>
   <div class="keys"><span><kbd>W</kbd>walk</span><span><kbd>A</kbd><kbd>D</kbd>turn</span><span><kbd>Shift</kbd>run</span><span><kbd>Space</kbd>hop, hold to sled</span><span><kbd>E</kbd>use</span><span><kbd>F</kbd>fire</span><span><kbd>R</kbd>throw snowball</span><span><kbd>Q</kbd>follow the fox</span></div>
 </div>
 <div id="mini" class="lay hide"></div>
+<div id="big" role="status"></div>
+<div id="flash"></div>
+<div id="photo" class="lay hide"><div class="pb"><p id="phT" role="status"></p><div class="row"><button class="btn q" id="ph1">Filter (Q)</button><button class="btn q" id="ph2">Pose (C)</button><button class="btn q" id="ph3">Zoom (R)</button><button class="btn" id="ph4">Take photo (E)</button><button class="btn q" id="ph5">Close</button></div></div></div>
 <button id="pbtn" aria-label="Pause"><svg viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/></svg></button>
 <div id="pause" class="lay hide"><div>
   <h2>Take a breath</h2>
   <p id="stat" style="margin:0 0 18px;color:#ffd9a0;font-weight:700"></p>
+  <ul id="todo"></ul>
   <div class="keys">
     <span><kbd>W</kbd><kbd>S</kbd>walk</span><span><kbd>A</kbd><kbd>D</kbd>turn</span>
     <span><kbd>W</kbd><kbd>W</kbd>keep walking on its own</span><span><kbd>Shift</kbd>run</span>
     <span><kbd>Space</kbd>tap to hop, hold to sled</span><span><kbd>E</kbd>gather, use, sit, pet</span>
     <span><kbd>F</kbd>light or feed a fire (3 wood)</span><span><kbd>Q</kbd>ask the fox to lead</span>
-    <span><kbd>R</kbd>throw a snowball</span><span><kbd>C</kbd>change outfit</span><span><kbd>T</kbd>skip ahead in the day</span><span><kbd>Esc</kbd>pause</span>
+    <span><kbd>R</kbd>throw a snowball</span><span><kbd>C</kbd>change outfit</span><span><kbd>T</kbd>skip ahead in the day</span><span><kbd>P</kbd>photo mode</span><span><kbd>Esc</kbd>pause</span>
   </div>
-  <p style="font-size:15px;margin:0 0 20px">Right hand instead? Arrows, right Shift, right Ctrl to hop or sled, Enter to use, full stop for fire, comma for the fox, slash to throw.</p>
-  <div class="row"><button class="btn" id="res">Back to the valley</button><button class="btn q" id="snd">Sound: on</button><button class="btn q" id="gfx">Graphics: high</button><button class="btn q" id="cold">Cold: on</button></div>
+  <p style="font-size:15px;margin:0 0 20px">Right hand instead? Arrows, right Shift, right Ctrl to hop or sled, Enter to use, full stop for fire, comma for the fox, slash to throw. A controller works too.</p>
+  <div class="row"><button class="btn" id="res">Back to the valley</button><button class="btn q" id="snd">Sound: on</button><button class="btn q" id="gfx">Graphics: high</button><button class="btn q" id="cold">Cold: on</button><button class="btn q" id="phb">Photo mode</button><button class="btn q" id="recN">Your record: choose a song</button><input type="file" id="recF" accept="audio/*" hidden></div>
+  <p style="font-size:13px;margin:12px 0 0;color:#c9c3cf">Your song plays on the record player in the cabin. It stays in this browser and is never uploaded.</p>
   <p style="font-size:13px;line-height:1.5;margin:22px 0 0;color:#c9c3cf">A game by The Benn and Blind Dragon Studios. Sounds include “Oculus Audio Pack 01” by Oculus VR, LLC, licensed CC BY 4.0, converted and trimmed. Piano and guitar: Meta Open Sound. Animals: Quaternius and Vuena. Holiday props and impacts: Kenney. Fire: silencyo.<br>Free software under the GNU GPL v3. Source: github.com/BMKoscak/hearthlight</p>
 </div></div>
 <div id="load" class="lay">Letting it snow…</div>

@@ -1,0 +1,64 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Hearthlight, copyright (C) 2026 The Benn (BMKoscak) and Blind Dragon Studios
+
+/* ───────── Hands: the arms reach for real things, pick them up, carry them and put them down ───────── */
+const LHand = {}, HOLD = {}, ACT = {t: 9, T: 1}, POSE = {}, _hq = new THREE.Quaternion(), _hx = new THREE.Quaternion(), _ht = V3(), _hd = V3(), _dn = V3(0, -1, 0), _xa = V3(1, 0, 0);
+H.hand = grp(H.bR, 0, -.24, .03); H.front = grp(H.torso, 0, .27, .38); H.belt = grp(H.torso, .33, .16, .02); H.pack = grp(H.torso, 0, .56, -.44);
+{ const h = (n, f, par = H.hand) => { const g = grp(par), b = new Bag(); f(b, g); b.mesh(MAT.fur, g); g.visible = false; HOLD[n] = g; return g; };
+  h('stick', b => { for (const [x, a] of [[-.03, .1], [.03, -.12], [0, .04]]) b.add(cyl(.026, .03, .5, 7), '#8a5f3f', x, .02 + a * .1, .06, 0, 0, PI / 2 + a); });
+  h('log', b => b.add(cyl(.065, .065, .46, 12), '#6e4b33', 0, 0, .06, 0, 0, PI / 2).add(cyl(.055, .055, .465, 12), '#d8ab7a', 0, 0, .06, 0, 0, PI / 2));
+  h('berry', b => { b.add(cyl(.008, .01, .2, 5), '#5a4338', 0, .06, .05, .3); for (let i = 0; i < 7; i++) b.add(sph(.022, 7, 6), i % 2 ? '#d92f2a' : '#ef5146', sin(i * 2.4) * .035, .08 + i * .016, .06 + cos(i * 2.4) * .03); });
+  h('match', (b, g) => { b.add(cyl(.007, .007, .2, 5), '#d9b98a', 0, .02, .08, PI / 2 - .4); const f = new THREE.Mesh(sph(.024, 8, 8), glow('#ffb04a', 6)); f.scale.y = 1.8; f.position.set(0, .07, .18); const k = halo('#ff9d45', .55, .5); k.position.copy(f.position); g.add(f, k); });
+  h('ticket', b => b.add(rbox(.1, .16, .006, .004), '#e9b949', 0, .05, .06).add(rbox(.06, .02, .008, .002), '#7d2f2a', 0, .09, .064));
+  h('cookie', b => b.add(rbox(.07, .11, .025, .02), '#a9663a', 0, .05, .05).add(sph(.045, 10, 8), '#a9663a', 0, .13, .05, 0, 0, 0, 1, 1, .4).add(sph(.008, 5, 4), '#fff', .015, .14, .07).add(sph(.008, 5, 4), '#fff', -.015, .14, .07));
+  h('spoon', b => b.add(cyl(.01, .01, .3, 6), '#c9a06a', 0, -.06, .05).add(sph(.032, 8, 6), '#c9a06a', 0, -.21, .05, 0, 0, 0, 1, 1.3, .5));
+  h('record', b => b.add(cyl(.16, .16, .01, 26), '#17151c', 0, .03, .12).add(cyl(.05, .05, .012, 16), '#c2413a', 0, .03, .12));
+  h('snowball', b => b.add(sph(.085, 12, 10), '#f4f7ff', 0, -.01, .05));
+  h('mug', b => b.add(cyl(.05, .042, .1, 14), '#c2413a', 0, 0, .07).add(tor(.032, .01, 6, 12), '#c2413a', .056, 0, .07).add(cyl(.043, .043, .008, 14), '#4a2a1a', 0, .048, .07).add(sph(.016, 8, 6), '#fff6ea', .012, .055, .075).add(sph(.014, 8, 6), '#fff6ea', -.015, .055, .065));
+  h('rod', b => b.add(cyl(.007, .014, 1.25, 6), '#a87444', 0, .22, .6, 1.15).add(cyl(.02, .02, .22, 8), '#3b2a20', 0, -.05, .02, 1.15).add(cyl(.032, .032, .03, 10), '#8d8a92', .03, .0, .1, 0, 0, PI / 2)); H.tip = grp(HOLD.rod, 0, .475, 1.17);
+  h('hammer', b => b.add(cyl(.013, .013, .24, 6), '#a87444', 0, .03, .06).add(rbox(.05, .05, .13, .01), '#8d8a92', 0, .15, .06));
+  h('fish', (b, g) => { b.add(sph(.1, 16, 10), '#9fb7a8', 0, 0, 0, 0, 0, 0, 2.2, .85, .5).add(sph(.095, 14, 8), '#f0b9a0', 0, -.025, 0, 0, 0, 0, 2, .6, .48).add(cone(.09, .13, 5), '#7f9a8c', -.26, 0, 0, 0, 0, -PI / 2, 1, 1, .3).add(cone(.05, .09, 5), '#7f9a8c', -.02, .1, 0, 0, 0, .4, 1, 1, .3).add(sph(.014, 7, 6), '#1c1a20', .15, .02, .042).add(sph(.014, 7, 6), '#1c1a20', .15, .02, -.042); for (let i = 0; i < 8; i++) b.add(sph(.01, 5, 4), '#5f7468', -.12 + i * .032, .035 + (i % 2) * .02, .045); }, H.front);
+  h('parcel', b => b.add(rbox(.4, .28, .3, .03), '#b58a5c', 0, 0, .04).add(rbox(.41, .29, .04, .01), '#c2322c', 0, 0, .04).add(rbox(.04, .29, .31, .01), '#c2322c', 0, 0, .04).add(tor(.045, .014, 6, 12), '#c2322c', .045, .16, .04, 0, 0, .5).add(tor(.045, .014, 6, 12), '#c2322c', -.045, .16, .04, 0, 0, -.5), H.front);
+  h('book', b => { for (const s of [-1, 1]) b.add(rbox(.17, .23, .02, .006), '#7d2f2a', s * .085, 0, 0, -.6, 0, 0).add(rbox(.155, .21, .016, .004), '#f4ecdc', s * .083, .012, .012, -.6, 0, 0); }, H.front);
+  h('fan', b => { for (let i = -1; i < 2; i++) b.add(rbox(.1, .15, .005, .003), i ? '#f4e4c1' : '#fff6ea', i * .045, .05, .08 + i * .006, -.3, 0, -i * .28); }, H.lh = grp(H.bL, 0, -.24, .03));
+  h('guitar', b => b.add(sph(.2, 18, 12), '#c98a4b', -.08, 0, 0, 0, 0, 0, .95, 1, .34).add(sph(.15, 18, 12), '#c98a4b', .15, .03, 0, 0, 0, 0, .95, 1, .42).add(cyl(.05, .05, .02, 16), '#2a1c14', .06, .02, .064, PI / 2).add(rbox(.6, .045, .03, .01), '#5b3d29', .5, .09, .02, 0, 0, .1).add(rbox(.14, .07, .025, .01), '#3b2a20', .84, .13, .01, 0, 0, .1), H.front); HOLD.guitar.position.set(-.04, -.06, -.06);
+  h('tin', b => b.add(cyl(.09, .09, .12, 14), '#8d8a92', 0, 0, .05), H.lh);
+  H.logs = []; for (let i = 0; i < 6; i++) { const m = new Bag().add(cyl(.045, .05, .52, 9), i % 2 ? '#8a5f3f' : '#7a5236').add(cyl(.036, .036, .525, 9), '#e0b887').mesh(MAT.wood, H.pack); m.rotation.z = PI / 2; m.position.set((i % 2) * .02 - .01, [0, 0, .085, .085, .17, .17][i] - .24, i % 2 ? .05 : -.05); m.visible = false; H.logs.push(m); } }
+// two-bone reach: aim one arm at a point, bending the elbow by the law of cosines
+function aim(s, w) { const a = H['a' + s], b = H['b' + s], L1 = .23, L2 = .245; _hd.copy(_ht).sub(a.position); const d = clamp(_hd.length(), .13, .47), al = Math.acos(clamp((L1 * L1 + d * d - L2 * L2) / (2 * L1 * d), -1, 1)), el = PI - Math.acos(clamp((L1 * L1 + L2 * L2 - d * d) / (2 * L1 * L2), -1, 1)); _hq.setFromUnitVectors(_dn, _hd.normalize()).multiply(_hx.setFromAxisAngle(_xa, al)); a.quaternion.slerp(_hq, w); b.rotation.x = lerp(b.rotation.x, -el, w); }
+const aimL = (s, x, y, z, w) => { if (w < .01) return; _ht.set(x, y, z); aim(s, w); }, aimW = (s, x, y, z, w) => { if (w < .01) return; _ht.set(x, y, z); H.torso.worldToLocal(_ht); aim(s, w); };
+/* One action at a time: walk-up turn, reach, contact (fn runs here), withdraw.
+   o: x,y,z world target or at() for a moving one; T length; hit fraction; two hands; cr crouch; hold/after prop; path(u,v) shapes the target; lock stops the feet */
+function doAct(o) { if (ACT.t < ACT.T && !ACT.done) { ACT.done = 1; ACT.fn?.(); } for (const k in ACT) delete ACT[k]; Object.assign(ACT, {t: 0, T: .8, hit: .5, cr: 0, lock: 1, done: 0}, o); if (still) ACT.T *= .7; }
+const acting = () => ACT.t < ACT.T, busy = () => acting() && ACT.lock;
+const wave = (x, z) => doAct({k: 'wave', x, z, y: 0, T: 1.25, hit: .2, lock: 0, face: 1});
+function updAct(dt) { if (!acting()) return; ACT.t += dt; const u = ACT.t / ACT.T; if (ACT.at) { const p = ACT.at(); ACT.x = p.x; ACT.y = p.y; ACT.z = p.z; } if ((ACT.lock || ACT.face) && ACT.x !== undefined && ['play', 'mini'].includes(S.mode) && !P.seat && !P.ride && hypot(ACT.x - P.x, ACT.z - P.z) > .15) P.h += angDiff(P.h, atan2(ACT.x - P.x, ACT.z - P.z)) * (1 - exp(-13 * dt)); if (!ACT.done && u >= ACT.hit) { ACT.done = 1; ACT.fn?.(); } }
+let crW = 0, lanB = false; const pw = (k, on, dt, q = 9) => POSE[k] = damp(POSE[k] || 0, on ? 1 : 0, q, dt);
+function handsPre(dt) { for (const k of ['aL', 'aR', 'bL', 'bR']) if (LHand[k]) H[k].rotation.copy(LHand[k]); updAct(dt); }
+const crouch = () => crW;
+function handsPost(dt) { const t = G.uTime.value; for (const k of ['aL', 'aR', 'bL', 'bR']) (LHand[k] ??= new THREE.Euler()).copy(H[k].rotation); hero.updateMatrixWorld(true);
+  const on = acting(), u = on ? clamp(ACT.t / ACT.T) : 1, w = on ? smooth(0, .3, u) * (1 - smooth(.7, 1, u)) : 0; let hold = null, front = null, lh = null, belt = false;
+  // things held for as long as they are needed
+  const seatM = S.tea > 0 && ((S.mode === 'sit' && !P.sit?.soak) || !!P.seat) && !on, mug = pw('mug', seatM, dt); if (seatM) { hold = 'mug'; const c = (t % 8.5) / 8.5, sip = smooth(.62, .7, c) * (1 - smooth(.82, .9, c)); aimL('R', lerp(-.12, -.035, sip), lerp(.27, .66, sip), lerp(.33, .2, sip), mug); H.hand.rotation.x = 0; CAR.sip = sip; if (sip > .9 && random() < dt * 3) puff(3, P.x + sin(P.h) * .3, P.y + 1.1, P.z + cos(P.h) * .3, 0, .3, 0, 1, .1, 0, 1); if (S.mode === 'sit' && P.sit?.inside) { aimL('L', .12, .26, .3, mug); belt = true; } } else CAR.sip = 0;
+  const par = QC.parcel && S.mode !== 'title'; const pa = pw('parcel', par && !on, dt); if (par) { front = 'parcel'; belt = true; if (!on) { const b = sin(P.ph * 2) * .012 * clamp(P.speed); aimL('L', .19, .2 + b, .4, pa); aimL('R', -.19, .2 + b, .4, pa); } }
+  const mk = S.mode === 'mini' ? MINI.cls : null; const bk = pw('book', mk === 'journal', dt); if (mk === 'journal') { front = 'book'; belt = true; aimL('L', .15, .24, .37, bk); aimL('R', -.15, .24, .37, bk); }
+  const fa = pw('fan', mk === 'cards', dt); if (mk === 'cards') { lh = 'fan'; belt = true; aimL('L', .1, .3, .33, fa); if (!on) aimL('R', -.14, .24, .28, fa); }
+  const gu = pw('guitar', mk === 'guitar', dt); if (mk === 'guitar') { front = 'guitar'; belt = true; const st = MINI.st || 0; aimL('L', .4 - (MINI.ch || 0) * .035, .34, .33, gu); aimL('R', -.02 + sin(st * PI) * .03, .26 + cos(st * PI * 2) * .07 * (st > 0 ? 1 : 0), .4, gu); }
+  const co = pw('cocoa', mk === 'cocoa', dt); if (mk === 'cocoa' && MINI.pot) { hold = 'spoon'; belt = true; const q = t * 5; aimW('R', MINI.pot[0] + cos(q) * .05, MINI.pot[1] + .3, MINI.pot[2] + sin(q) * .05, co); aimW('L', MINI.pot[0] + cos(P.h) * .16, MINI.pot[1] + .1, MINI.pot[2] - sin(P.h) * .16, co); }
+  const fi = pw('rod', mk === 'fish' && !MINI.show, dt); if (mk === 'fish') { belt = true; if (MINI.show) { front = 'fish'; HOLD.fish.position.y = .22; aimL('L', .14, .47, .36, 1); aimL('R', -.14, .47, .36, 1); } else { hold = 'rod'; const j = (MINI.jerk || 0) * .22 + sin(t * 1.3) * .01; aimL('R', -.06, .24 + j, .3, fi); aimL('L', .05, .2 + j, .24, fi); } }
+  // shoulders into a rolling snowball
+  let bl = null; if (S.mode === 'play' && !P.ride && !P.train && !on) for (const b of balls) { const q = b.b.position, dx = q.x - P.x, dz = q.z - P.z, d = hypot(dx, dz); if (d < b.r + 1 && abs(angDiff(P.h, atan2(dx, dz))) < .8) bl = b; } const ps = pw('push', !!bl, dt, 12); if (bl) { belt = true; const q = bl.b.position, sx = cos(P.h) * .2, sz = -sin(P.h) * .2, y = min(P.y + 1, q.y + bl.r * .4), wob = sin(P.ph) * .05; aimW('L', P.x + sin(P.h) * .5 + sx, y + wob, P.z + cos(P.h) * .5 + sz, ps); aimW('R', P.x + sin(P.h) * .5 - sx, y - wob, P.z + cos(P.h) * .5 - sz, ps); }
+  if (P.throwT > .2) hold = 'snowball';
+  if (S.mode === 'photo' && PH.pose) { const k = PH.pose, s = sin(t * 9) * .1; if (k === 1) aimL('R', -.4 + s, 1.0, .1, 1); else if (k === 2) { aimL('L', .42, .98, .05, 1); aimL('R', -.42, .98, .05, 1); belt = true; } else if (k === 3) { aimL('L', .1, .72, .26, 1); aimL('R', -.1, .72, .26, 1); belt = true; } else if (k === 4) { aimL('L', .3, .18, .02, 1); aimL('R', -.3, .18, .02, 1); belt = true; } }
+  // the current action on top
+  if (on) { hold = u < ACT.hit || ACT.after === undefined ? ACT.hold ?? hold : ACT.after; if (ACT.pre === null && u < ACT.hit) hold = null; if (ACT.two) belt = true; if (ACT.front) front = u < ACT.hit ? ACT.front : ACT.frontAfter ?? null;
+    if (ACT.k === 'wave') { const q = smooth(0, .2, u) * (1 - smooth(.8, 1, u)); aimL('R', -.36 + sin(ACT.t * 13) * .1, .98, .12, q); }
+    else if (ACT.k === 'offer') { const q = smooth(0, .35, u); aimL('L', .2, lerp(.3, 1, q), .3, w); aimL('R', -.2, lerp(.3, 1, q), .3, w); }
+    else if (ACT.x !== undefined) { const v = {x: ACT.x, y: ACT.y, z: ACT.z}; ACT.path?.(u, v); const sx = cos(P.h) * (ACT.sp ?? .12), sz = -sin(P.h) * (ACT.sp ?? .12); if (ACT.pack && u > ACT.hit) { const q = smooth(ACT.hit, ACT.hit + .3, u); const o = _ht.set(v.x, v.y, v.z); H.torso.worldToLocal(o); aimL('R', lerp(o.x, -.24, q), lerp(o.y, .82, q), lerp(o.z, -.12, q), 1 - smooth(.88, 1, u)); } else aimW('R', ACT.two ? v.x - sx : v.x, v.y, ACT.two ? v.z - sz : v.z, w); if (ACT.two && !(ACT.pack && u > ACT.hit)) aimW('L', v.x + sx, v.y, v.z + sz, w); } }
+  crW = damp(crW, on && ACT.cr ? ACT.cr * smooth(0, .22, u) * (1 - smooth(.72, .95, u)) : 0, 16, dt);
+  for (const n in HOLD) { const v = n === hold || n === front || n === lh; if (HOLD[n].visible !== v) HOLD[n].visible = v; } if (front !== 'fish') HOLD.fish.position.y = 0;
+  const nl = S.in || P.seat || S.mode === 'sit' ? 0 : min(6, S.wood); for (let i = 0; i < 6; i++) H.logs[i].visible = i < nl;
+  if (belt !== lanB) { lanB = belt; (belt ? H.belt : H.bL).add(H.lan); H.lan.position.set(0, belt ? 0 : -.27, belt ? 0 : .02); H.lan.scale.setScalar(belt ? .8 : 1); } if (belt) H.lan.rotation.set(-body.rotation.x + sin(P.ph * 2) * .12 * clamp(P.speed / 4), 0, .12);
+  P.spin = max(0, (P.spin || 0) - dt * 1.7); if (P.spin > 0) hero.rotation.y += smooth(0, 1, 1 - P.spin) * 2 * PI; }
+// a light touch for everything that has no action of its own
+function touchSpot(s) { if (acting() || !['play'].includes(S.mode) || P.ride) return; const l = s.wave ? 1 : 0, gy = groundH(s.x, s.z); if (l) return wave(s.x, s.z); doAct({x: s.x, z: s.z, y: P.car ? P.y + .95 : gy + clamp((s.y || 1) - .35, .5, 1.5), T: .62, hit: .5, lock: 0, face: 1}); }
