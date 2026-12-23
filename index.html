@@ -2,8 +2,17 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hearthlight</title>
-<meta name="claude:search" content="A cozy 3D Christmas Eve exploration game that runs in the browser with three.js. You walk and sled through a snowy forest valley with a fox, gather wood, light campfires to stay warm, and bring seven lost lights home to a great Christmas tree. Ride a steam train and a stag, race a sled run, bowl at nutcrackers with giant snowballs, soak in a hot spring. Played with one hand on the keyboard.">
+<title>Hearthlight: a cozy 3D Christmas game in your browser</title>
+<meta name="description" content="Free cozy Christmas game that runs in the browser. Explore a snowy 3D valley with a fox, ride a steam train, light campfires and bring seven lost lights home. One hand, no install.">
+<link rel="canonical" href="https://thebenn.me/hearthlight/">
+<meta name="theme-color" content="#0d1730">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hearthlight: a cozy 3D Christmas game in your browser">
+<meta property="og:description" content="Explore a snowy valley with a fox, ride the Christmas train and bring seven lost lights home. Free, one-handed, no install.">
+<meta property="og:url" content="https://thebenn.me/hearthlight/">
+<meta property="og:image" content="https://thebenn.me/hearthlight/docs/banner.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="claude:search" content="A cozy 3D Christmas Eve exploration game that runs in the browser with three.js. You walk and sled through a snowy forest valley with a fox, gather wood, light campfires to stay warm, and bring seven lost lights home to a great Christmas tree. Walk through a steam train while a badger checks your ticket, ride a stag, play cards and make cocoa in a cabin, race a sled run, bowl at nutcrackers with giant snowballs, soak in a hot spring. Played with one hand on the keyboard.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Nunito+Sans:opsz,wght@6..12,500;6..12,700&display=swap">
 <style>
@@ -61,6 +70,24 @@ body.ttl #pbtn,body.ttl #touch{display:none}
 .tb{position:absolute;pointer-events:auto;border:0;border-radius:50%;width:64px;height:64px;background:#0d1730a8;color:var(--cream);font-weight:700;font-size:14px;touch-action:none}
 #tE{right:20px;bottom:calc(96px + var(--b));width:80px;height:80px;background:#ffb45ee0;color:#2a1405}
 #tS{right:112px;bottom:calc(60px + var(--b))}#tF{right:26px;bottom:calc(22px + var(--b))}#tQ{right:20px;bottom:calc(188px + var(--b))}#tR{right:112px;bottom:calc(136px + var(--b))}
+#mini{display:grid;place-items:safe center;z-index:4;overflow-y:auto;padding:16px;transition-duration:.25s;touch-action:pan-y}
+#mini.cocoa{place-items:end center;padding-bottom:calc(120px + var(--b))}
+#mini .card{width:min(430px,92vw);padding:20px 22px;border-radius:18px;background:#0d1730e6;text-align:center;pointer-events:auto}
+#mini.cards .card{width:min(400px,92vw,60vh)}#mini.cards .card>.btn{min-height:44px}
+#mini h3{font:400 25px/1.2 Gloock,Georgia,serif;margin:0 0 14px}
+#mini p{margin:12px 0 0;font-size:15px}
+.bar{position:relative;height:26px;border-radius:13px;background:#fff1dc22;overflow:hidden}
+.bar i{position:absolute;top:0;bottom:0}.bar .z{background:var(--ember)}.bar .m{width:8px;margin-left:-4px;border-radius:4px;background:#fff}.bar .m.ok{box-shadow:0 0 0 5px #fff8}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px}
+.grid button{aspect-ratio:4/5;padding:12%;border:0;border-radius:11px;background:repeating-linear-gradient(45deg,#8a2722 0 8px,#9c322b 8px 16px);box-shadow:inset 0 0 0 3px #f1e6d6;display:grid;place-items:center}
+.grid button.up{background:#f6eddc}.grid button.won{opacity:.45}.grid button.cur{outline:4px solid var(--ember);outline-offset:2px}
+.grid svg{width:100%}
+#mini .sc{font-weight:700;margin:14px 0;white-space:pre}
+#mini .page{background:#f4ead6;color:#33261c;text-align:left}
+.page ul{margin:0 0 16px;padding-left:18px;font-size:16px;line-height:1.45}.page li{margin:4px 0}
+.page label{font-weight:700;font-size:15px}.page small{display:block;margin:4px 0 14px;color:#6d5a48}
+.page textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:2px solid #b89f7c;border-radius:10px;background:#fffaf0;color:#33261c;font:500 16px/1.45 "Nunito Sans",sans-serif;resize:none;user-select:text;-webkit-user-select:text;touch-action:auto}
+.page textarea:focus{outline:3px solid #c9802a;outline-offset:1px}
 #load{display:grid;place-items:center;background:var(--night);font:400 26px Gloock,Georgia,serif;z-index:9;text-align:center;padding:24px}
 @media(max-width:600px){#title p{font-size:16px}.keys{font-size:14px;gap:8px 14px}.btn{padding:0 18px}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
@@ -95,6 +122,7 @@ body.ttl #pbtn,body.ttl #touch{display:none}
   <div class="row"><button class="btn" id="go">Step into the snow</button><button class="btn q" id="go2">Just wander, no cold</button><button class="btn q" id="fresh" hidden>Start over</button></div>
   <div class="keys"><span><kbd>W</kbd>walk</span><span><kbd>A</kbd><kbd>D</kbd>turn</span><span><kbd>Shift</kbd>run</span><span><kbd>Space</kbd>hop, hold to sled</span><span><kbd>E</kbd>use</span><span><kbd>F</kbd>fire</span><span><kbd>R</kbd>throw snowball</span><span><kbd>Q</kbd>follow the fox</span></div>
 </div>
+<div id="mini" class="lay hide"></div>
 <button id="pbtn" aria-label="Pause"><svg viewBox="0 0 18 18"><rect x="3" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/><rect x="11" y="2" width="4" height="14" rx="1.5" fill="#fff1dc"/></svg></button>
 <div id="pause" class="lay hide"><div>
   <h2>Take a breath</h2>
@@ -108,7 +136,7 @@ body.ttl #pbtn,body.ttl #touch{display:none}
   </div>
   <p style="font-size:15px;margin:0 0 20px">Right hand instead? Arrows, right Shift, right Ctrl to hop or sled, Enter to use, full stop for fire, comma for the fox, slash to throw.</p>
   <div class="row"><button class="btn" id="res">Back to the valley</button><button class="btn q" id="snd">Sound: on</button><button class="btn q" id="gfx">Graphics: high</button><button class="btn q" id="cold">Cold: on</button></div>
-  <p style="font-size:13px;line-height:1.5;margin:22px 0 0;color:#c9c3cf">A game by The Benn and Blind Dragon Studios. Sounds include “Oculus Audio Pack 01” by Oculus VR, LLC, licensed CC BY 4.0, converted and trimmed. Piano and guitar: Meta Open Sound. Animals: Quaternius and Vuena. Holiday props and impacts: Kenney. Fire: silencyo.</p>
+  <p style="font-size:13px;line-height:1.5;margin:22px 0 0;color:#c9c3cf">A game by The Benn and Blind Dragon Studios. Sounds include “Oculus Audio Pack 01” by Oculus VR, LLC, licensed CC BY 4.0, converted and trimmed. Piano and guitar: Meta Open Sound. Animals: Quaternius and Vuena. Holiday props and impacts: Kenney. Fire: silencyo.<br>Free software under the GNU GPL v3. Source: github.com/BMKoscak/hearthlight</p>
 </div></div>
 <div id="load" class="lay">Letting it snow…</div>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/","cannon-es":"https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js"}}</script>
